@@ -1,0 +1,37 @@
+{
+	"name": "coachos",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"compatibility_date": "2026-11-24",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./dist"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"dev": {
+		"ip": "localhost",
+		"port": 8788
+	},
+	// Create the database with `wrangler d1 create coachos`, then paste the
+	// returned id here. Local `wrangler dev` uses the `--local` D1 store and
+	// ignores this id until you deploy.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "coachos",
+			"database_id": "6e9619a7-917a-46c5-be82-21e472f3a558",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Non-secret config. Secrets (WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET,
+	// WHATSAPP_VERIFY_TOKEN, ...) are set with `wrangler secret put` and are
+	// never committed.
+	"vars": {
+		"WHATSAPP_API_VERSION": "v22.0"
+	}
+}

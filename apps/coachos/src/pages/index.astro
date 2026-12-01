@@ -1,0 +1,703 @@
+---
+// Control console for the coachos WhatsApp messaging app. Everything is driven
+// by the same-origin JSON API; no secrets are read or rendered here.
+const title = "coachos — WhatsApp Control Console";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --border: #d8dde5;
+        --text: #1b2430;
+        --muted: #5b6675;
+        --accent: #0b6b3a;
+        --accent-hover: #095a31;
+        --danger: #b42318;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      header {
+        padding: 20px 24px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 20px 24px 64px;
+        display: grid;
+        gap: 20px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      section h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      .row > label,
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        padding: 7px 9px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--panel);
+        color: var(--text);
+        min-width: 0;
+      }
+      input[type="number"] {
+        width: 110px;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 64px;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--accent-hover);
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--accent);
+      }
+      button.secondary:hover {
+        background: rgba(11, 107, 58, 0.08);
+      }
+      .switch {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 20px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      ul.list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      ul.list li {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .status {
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+      }
+      .status.inbound {
+        color: #1d4ed8;
+      }
+      .status.outbound {
+        color: var(--accent);
+      }
+      .status.failed {
+        color: var(--danger);
+      }
+      .toast {
+        font-size: 13px;
+        min-height: 18px;
+        color: var(--muted);
+      }
+      .toast.error {
+        color: var(--danger);
+      }
+      .toast.ok {
+        color: var(--accent);
+      }
+      dialog {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px;
+        max-width: 520px;
+        width: 92%;
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.35);
+      }
+      dialog form {
+        display: grid;
+        gap: 12px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>coachos</h1>
+      <p>WhatsApp Cloud API control console — templates, auto-response rules, outbound sends, and the message log.</p>
+    </header>
+
+    <main>
+      <section aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Messaging controls</h2>
+        <div class="row">
+          <label class="switch">
+            <input type="checkbox" id="outbound-enabled" />
+            Outbound enabled
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="auto-reply-enabled" />
+            Auto-reply enabled
+          </label>
+          <label>
+            Default language
+            <input id="default-language" type="text" placeholder="en_US" />
+          </label>
+          <label>
+            Cooldown (minutes)
+            <input id="cooldown-minutes" type="number" min="0" />
+          </label>
+          <label>
+            Daily outbound cap
+            <input id="daily-cap" type="number" min="0" />
+          </label>
+          <button id="save-settings">Save controls</button>
+        </div>
+        <p class="toast" id="settings-status"></p>
+      </section>
+
+      <section aria-labelledby="templates-heading">
+        <h2 id="templates-heading">Templates</h2>
+        <ul class="list" id="template-list"></ul>
+        <div class="row" style="margin-top: 12px">
+          <label class="field">
+            Template name
+            <input id="template-name" type="text" placeholder="welcome_message" />
+          </label>
+          <label class="field">
+            Language code
+            <input id="template-language" type="text" placeholder="en_US" />
+          </label>
+          <label class="field">
+            Category
+            <select id="template-category">
+              <option>UTILITY</option>
+              <option>MARKETING</option>
+              <option>AUTHENTICATION</option>
+            </select>
+          </label>
+          <label class="field" style="flex: 1 1 240px">
+            Body parameters (comma-separated keys)
+            <input id="template-params" type="text" placeholder="name, order_id" />
+          </label>
+          <button id="save-template">Save template</button>
+        </div>
+        <p class="toast" id="template-status"></p>
+      </section>
+
+      <section aria-labelledby="rules-heading">
+        <h2 id="rules-heading">Auto-response rules</h2>
+        <ul class="list" id="rule-list"></ul>
+        <div class="row" style="margin-top: 12px">
+          <label class="field">
+            Rule name
+            <input id="rule-name" type="text" placeholder="Greeting" />
+          </label>
+          <label class="field">
+            Trigger type
+            <select id="rule-trigger-type">
+              <option value="keyword">keyword</option>
+              <option value="regex">regex</option>
+              <option value="any_inbound">any_inbound</option>
+            </select>
+          </label>
+          <label class="field">
+            Pattern
+            <input id="rule-pattern" type="text" placeholder="hello" />
+          </label>
+          <label class="field">
+            Template
+            <select id="rule-template"></select>
+          </label>
+          <label class="field">
+            Priority
+            <input id="rule-priority" type="number" value="100" />
+          </label>
+          <button id="save-rule">Save rule</button>
+        </div>
+        <p class="toast" id="rule-status"></p>
+      </section>
+
+      <section aria-labelledby="send-heading">
+        <h2 id="send-heading">Outbound sender</h2>
+        <div class="row">
+          <label class="field">
+            Mode
+            <select id="send-mode">
+              <option value="template">template</option>
+              <option value="text">text</option>
+            </select>
+          </label>
+          <label class="field">
+            Recipient (E.164)
+            <input id="send-to" type="text" placeholder="6591234567" />
+          </label>
+          <label class="field" id="send-template-wrap">
+            Template
+            <select id="send-template"></select>
+          </label>
+          <label class="field" id="send-params-wrap" style="flex: 1 1 240px">
+            Parameters (comma-separated)
+            <input id="send-params" type="text" placeholder="Alice, 1001" />
+          </label>
+          <label class="field" id="send-text-wrap" style="flex: 1 1 240px" hidden>
+            Text
+            <textarea id="send-text" placeholder="Hello from coachos"></textarea>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="send-ignore-cooldown" />
+            Ignore cooldown
+          </label>
+          <button id="send-message">Send</button>
+        </div>
+        <p class="toast" id="send-status"></p>
+      </section>
+
+      <section aria-labelledby="log-heading">
+        <h2 id="log-heading">Message log</h2>
+        <div class="row" style="margin-bottom: 12px">
+          <label class="field">
+            Filter phone (optional)
+            <input id="log-phone" type="text" />
+          </label>
+          <button class="secondary" id="refresh-log">Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Dir</th>
+              <th>Phone</th>
+              <th>Type</th>
+              <th>Template</th>
+              <th>Status</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <script is:inline>
+      const api = {
+        async get(path) {
+          const res = await fetch(path, { headers: { accept: "application/json" } });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.message || `Request failed (${res.status})`);
+          return body;
+        },
+        async send(method, path, payload) {
+          const res = await fetch(path, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.message || `Request failed (${res.status})`);
+          return body;
+        },
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function setToast(target, message, kind) {
+        const el = $(target);
+        el.textContent = message;
+        el.className = "toast" + (kind ? " " + kind : "");
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (ch) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+        );
+      }
+
+      let settings = null;
+      let rules = [];
+      let templates = [];
+
+      function renderSettings() {
+        if (!settings) return;
+        $("outbound-enabled").checked = settings.outboundEnabled;
+        $("auto-reply-enabled").checked = settings.autoReplyEnabled;
+        $("default-language").value = settings.defaultLanguageCode;
+        $("cooldown-minutes").value = settings.defaultCooldownMinutes;
+        $("daily-cap").value = settings.dailyOutboundCap;
+      }
+
+      function renderTemplates() {
+        const list = $("template-list");
+        list.innerHTML = templates.length
+          ? templates
+              .map(
+                (t) => `<li>
+                  <span><strong>${escapeHtml(t.name)}</strong>
+                    <span class="meta"> · ${escapeHtml(t.languageCode)} · ${escapeHtml(t.category)} ·
+                    params: ${escapeHtml(t.bodyParams.map((p) => p.key).join(", ") || "none")}</span></span>
+                  <span>
+                    <span class="status ${t.enabled ? "outbound" : "failed"}">${t.enabled ? "enabled" : "disabled"}</span>
+                    <button class="secondary" data-toggle-template="${escapeHtml(t.name)}" data-enabled="${t.enabled}">
+                      ${t.enabled ? "Disable" : "Enable"}
+                    </button>
+                  </span>
+                </li>`,
+              )
+              .join("")
+          : `<li><span class="meta">No templates configured yet.</span></li>`;
+
+        const options = templates
+          .map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`)
+          .join("");
+        $("rule-template").innerHTML = options;
+        $("send-template").innerHTML = options;
+      }
+
+      function renderRules() {
+        const list = $("rule-list");
+        list.innerHTML = rules.length
+          ? rules
+              .map(
+                (r) => `<li>
+                  <span><strong>${escapeHtml(r.name)}</strong>
+                    <span class="meta"> · ${escapeHtml(r.triggerType)}${
+                      r.triggerType === "any_inbound" ? "" : ": " + escapeHtml(r.triggerPattern)
+                    } → ${escapeHtml(r.templateName)} · priority ${r.priority}</span></span>
+                  <span>
+                    <span class="status ${r.enabled ? "outbound" : "failed"}">${r.enabled ? "enabled" : "disabled"}</span>
+                    <button class="secondary" data-toggle-rule="${escapeHtml(r.id)}" data-enabled="${r.enabled}">
+                      ${r.enabled ? "Disable" : "Enable"}
+                    </button>
+                  </span>
+                </li>`,
+              )
+              .join("")
+          : `<li><span class="meta">No rules configured yet.</span></li>`;
+      }
+
+      function renderLog(messages) {
+        const body = $("log-body");
+        body.innerHTML = messages.length
+          ? messages
+              .map(
+                (m) => `<tr>
+                  <td>${escapeHtml(new Date(m.createdAt).toLocaleString())}</td>
+                  <td><span class="status ${m.direction === "inbound" ? "inbound" : "outbound"}">${escapeHtml(m.direction)}</span></td>
+                  <td>${escapeHtml(m.recipientOrSender)}</td>
+                  <td>${escapeHtml(m.messageType)}</td>
+                  <td>${escapeHtml(m.templateName ?? "—")}</td>
+                  <td>${escapeHtml(m.status)}</td>
+                  <td>${escapeHtml(m.errorDetail ?? "")}</td>
+                </tr>`,
+              )
+              .join("")
+          : `<tr><td colspan="7" class="meta">No messages yet.</td></tr>`;
+      }
+
+      async function loadSettings() {
+        const data = await api.get("/api/settings");
+        settings = data.settings;
+        rules = data.rules;
+        renderSettings();
+        renderRules();
+      }
+
+      async function loadTemplates() {
+        const data = await api.get("/api/templates");
+        templates = data.templates;
+        renderTemplates();
+      }
+
+      async function loadLog() {
+        const phone = $("log-phone").value.trim();
+        const query = phone ? `?phone=${encodeURIComponent(phone)}` : "";
+        const data = await api.get(`/api/messages${query}`);
+        renderLog(data.messages);
+      }
+
+      function paramKeysToBodyParams(value) {
+        return value
+          .split(",")
+          .map((key) => key.trim())
+          .filter(Boolean)
+          .map((key) => ({ key, required: false }));
+      }
+
+      $("save-settings").addEventListener("click", async () => {
+        try {
+          const data = await api.send("PATCH", "/api/settings", {
+            settings: {
+              outboundEnabled: $("outbound-enabled").checked,
+              autoReplyEnabled: $("auto-reply-enabled").checked,
+              defaultLanguageCode: $("default-language").value.trim() || undefined,
+              defaultCooldownMinutes: Number($("cooldown-minutes").value),
+              dailyOutboundCap: Number($("daily-cap").value),
+            },
+          });
+          settings = data.settings;
+          rules = data.rules;
+          renderSettings();
+          renderRules();
+          setToast("settings-status", "Controls saved.", "ok");
+        } catch (error) {
+          setToast("settings-status", error.message, "error");
+        }
+      });
+
+      $("save-template").addEventListener("click", async () => {
+        const name = $("template-name").value.trim();
+        if (!name) return setToast("template-status", "Template name is required.", "error");
+        try {
+          await api.send("PATCH", "/api/templates", {
+            name,
+            languageCode: $("template-language").value.trim() || undefined,
+            category: $("template-category").value,
+            bodyParams: paramKeysToBodyParams($("template-params").value),
+            enabled: true,
+          });
+          $("template-name").value = "";
+          $("template-params").value = "";
+          await loadTemplates();
+          setToast("template-status", "Template saved.", "ok");
+        } catch (error) {
+          // Fall back to POST (create) when the template does not exist yet.
+          try {
+            await api.send("POST", "/api/templates", {
+              name,
+              languageCode: $("template-language").value.trim() || undefined,
+              category: $("template-category").value,
+              bodyParams: paramKeysToBodyParams($("template-params").value),
+              enabled: true,
+            });
+            await loadTemplates();
+            setToast("template-status", "Template created.", "ok");
+          } catch (inner) {
+            setToast("template-status", inner.message, "error");
+          }
+        }
+      });
+
+      $("save-rule").addEventListener("click", async () => {
+        const name = $("rule-name").value.trim();
+        const templateName = $("rule-template").value;
+        if (!name || !templateName) {
+          return setToast("rule-status", "Rule name and template are required.", "error");
+        }
+        try {
+          const data = await api.send("PATCH", "/api/settings", {
+            rule: {
+              name,
+              triggerType: $("rule-trigger-type").value,
+              triggerPattern: $("rule-pattern").value,
+              templateName,
+              priority: Number($("rule-priority").value) || 100,
+              enabled: true,
+            },
+          });
+          settings = data.settings;
+          rules = data.rules;
+          renderRules();
+          $("rule-name").value = "";
+          $("rule-pattern").value = "";
+          setToast("rule-status", "Rule saved.", "ok");
+        } catch (error) {
+          setToast("rule-status", error.message, "error");
+        }
+      });
+
+      $("template-list").addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const name = target.getAttribute("data-toggle-template");
+        if (!name) return;
+        const enabled = target.getAttribute("data-enabled") === "true";
+        const template = templates.find((t) => t.name === name);
+        if (!template) return;
+        try {
+          await api.send("POST", "/api/templates", {
+            name: template.name,
+            languageCode: template.languageCode,
+            category: template.category,
+            bodyParams: template.bodyParams,
+            enabled: !enabled,
+          });
+          await loadTemplates();
+          setToast("template-status", `Template ${enabled ? "disabled" : "enabled"}.`, "ok");
+        } catch (error) {
+          setToast("template-status", error.message, "error");
+        }
+      });
+
+      $("rule-list").addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const id = target.getAttribute("data-toggle-rule");
+        if (!id) return;
+        const enabled = target.getAttribute("data-enabled") === "true";
+        const rule = rules.find((r) => r.id === id);
+        if (!rule) return;
+        try {
+          const data = await api.send("PATCH", "/api/settings", {
+            rule: {
+              id: rule.id,
+              name: rule.name,
+              triggerType: rule.triggerType,
+              triggerPattern: rule.triggerPattern,
+              templateName: rule.templateName,
+              paramMapping: rule.paramMapping,
+              priority: rule.priority,
+              enabled: !enabled,
+            },
+          });
+          settings = data.settings;
+          rules = data.rules;
+          renderRules();
+          setToast("rule-status", `Rule ${enabled ? "disabled" : "enabled"}.`, "ok");
+        } catch (error) {
+          setToast("rule-status", error.message, "error");
+        }
+      });
+
+      $("send-mode").addEventListener("change", () => {
+        const isTemplate = $("send-mode").value === "template";
+        $("send-template-wrap").hidden = !isTemplate;
+        $("send-params-wrap").hidden = !isTemplate;
+        $("send-text-wrap").hidden = isTemplate;
+      });
+
+      $("send-message").addEventListener("click", async () => {
+        const to = $("send-to").value.trim();
+        if (!to) return setToast("send-status", "Recipient is required.", "error");
+        const mode = $("send-mode").value;
+        const payload = { to, mode, ignoreCooldown: $("send-ignore-cooldown").checked };
+        if (mode === "template") {
+          payload.templateName = $("send-template").value;
+          payload.parameters = $("send-params")
+            .value.split(",")
+            .map((value) => value.trim())
+            .filter((value) => value !== "");
+        } else {
+          payload.text = $("send-text").value;
+        }
+        try {
+          const data = await api.send("POST", "/api/messages/send", payload);
+          setToast("send-status", `Sent (${data.message.status}).`, "ok");
+          await loadLog();
+        } catch (error) {
+          setToast("send-status", error.message, "error");
+          await loadLog();
+        }
+      });
+
+      $("refresh-log").addEventListener("click", () => {
+        loadLog().catch((error) => setToast("send-status", error.message, "error"));
+      });
+
+      async function init() {
+        try {
+          await Promise.all([loadSettings(), loadTemplates()]);
+          await loadLog();
+        } catch (error) {
+          setToast("settings-status", error.message, "error");
+        }
+        setInterval(() => {
+          loadLog().catch(() => {});
+        }, 15000);
+      }
+
+      init();
+    </script>
+  </body>
+</html>
