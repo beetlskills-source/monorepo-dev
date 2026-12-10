@@ -1,0 +1,86 @@
+import type { EncounterScenario } from "./index";
+
+export const scenario: EncounterScenario = {
+  id: "goblin-ambush",
+  title: "Goblin Ambush (Lvl 2)",
+  description: "Kael faces two goblin scouts on the trail.",
+  maxRounds: 10,
+  combatants: [
+    {
+      id: "pc-1",
+      name: "Kael",
+      role: "player",
+      character_class: "Fighter",
+      level: 2,
+      max_hp: 24,
+      current_hp: 24,
+      base_ac: 15,
+      ability_scores: { STR: 16, DEX: 14, CON: 14, INT: 10, WIS: 12, CHA: 10 },
+      proficient_abilities: ["STR", "CON"],
+      initiative: 15,
+      actions: [
+        {
+          kind: "weapon",
+          name: "Longsword",
+          ability: "STR",
+          damage_dice: [1, 8],
+          damage_type: "SLASHING",
+          proficient: true,
+        },
+        {
+          kind: "spell",
+          name: "Fire Bolt",
+          ability: "INT",
+          damage_dice: [1, 10],
+          damage_type: "FIRE",
+          proficient: true,
+          applies_condition: {
+            type: "Burning",
+            duration_rounds: 2,
+            damage_dice: [1, 6],
+          },
+        },
+      ],
+    },
+    {
+      id: "mob-1",
+      name: "Goblin Scout A",
+      role: "monster",
+      max_hp: 10,
+      current_hp: 10,
+      base_ac: 12,
+      ability_scores: { STR: 8, DEX: 14, CON: 10, INT: 10, WIS: 8, CHA: 8 },
+      initiative: 12,
+      actions: [
+        {
+          kind: "weapon",
+          name: "Shortbow",
+          ability: "DEX",
+          damage_dice: [1, 6],
+          damage_type: "PIERCING",
+          proficient: true,
+        },
+      ],
+    },
+    {
+      id: "mob-2",
+      name: "Goblin Scout B",
+      role: "monster",
+      max_hp: 10,
+      current_hp: 10,
+      base_ac: 12,
+      ability_scores: { STR: 8, DEX: 14, CON: 10, INT: 10, WIS: 8, CHA: 8 },
+      initiative: 9,
+      actions: [
+        {
+          kind: "weapon",
+          name: "Dagger",
+          ability: "DEX",
+          damage_dice: [1, 4],
+          damage_type: "PIERCING",
+          proficient: true,
+        },
+      ],
+    },
+  ],
+};

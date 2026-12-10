@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Cinder Brute">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b1610"/>
+      <stop offset="100%" stop-color="#160a07"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#f97316" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#fb923c" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Hulking Torso -->
+  <path d="M62 200 L72 132 Q120 124 168 132 L178 200 Z" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+  <!-- Molten Cracks -->
+  <path d="M98 142 L106 160 L96 176 L108 192" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M142 144 L134 164 L144 182" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Horns & Head -->
+  <path d="M92 94 Q74 74 82 62 Q94 72 102 86" fill="#ea580c" stroke="#431407" stroke-width="2"/>
+  <path d="M148 94 Q166 74 158 62 Q146 72 138 86" fill="#ea580c" stroke="#431407" stroke-width="2"/>
+  <rect x="96" y="84" width="48" height="44" rx="14" fill="#475569" stroke="#0f172a" stroke-width="2.5"/>
+  <polygon points="104,104 116,108 104,112" fill="#fde047"/>
+  <polygon points="136,104 124,108 136,112" fill="#fde047"/>
+  <path d="M106 120 L113 116 L120 120 L127 116 L134 120" fill="none" stroke="#fdba74" stroke-width="2.2"/>
+  <!-- Heavy Maul -->
+  <line x1="178" y1="184" x2="196" y2="86" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+  <rect x="176" y="72" width="38" height="22" rx="5" transform="rotate(-12 195 83)" fill="#64748b" stroke="#0f172a" stroke-width="2.5"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#f97316" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Cinder Brute</text>
+  <text x="120" y="251" text-anchor="middle" fill="#fb923c" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • HEAVY MAUL</text>
+</svg>

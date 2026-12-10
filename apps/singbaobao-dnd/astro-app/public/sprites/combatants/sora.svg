@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Sora">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22173b"/>
+      <stop offset="100%" stop-color="#110b21"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#a78bfa" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Mage Robe -->
+  <path d="M74 200 L88 142 L152 142 L166 200 Z" fill="#4c1d95" stroke="#2e1065" stroke-width="2.5"/>
+  <path d="M108 142 L120 198 L132 142" fill="#8b5cf6" fill-opacity="0.4"/>
+  <!-- Head & Hair -->
+  <circle cx="120" cy="110" r="20" fill="#fde2c8" stroke="#7c2d12" stroke-width="2"/>
+  <path d="M98 112 Q98 80 120 80 Q142 80 142 112 L138 128 L132 104 Q120 96 108 104 L102 128 Z" fill="#6d28d9" stroke="#2e1065" stroke-width="2"/>
+  <circle cx="112" cy="112" r="2.4" fill="#0f172a"/>
+  <circle cx="128" cy="112" r="2.4" fill="#0f172a"/>
+  <path d="M116 121 Q120 124 124 121" fill="none" stroke="#9a3412" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Spark Bolt Lightning -->
+  <polyline points="178,96 166,118 180,118 168,142" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="173" cy="118" r="14" fill="#f59e0b" fill-opacity="0.18"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Sora</text>
+  <text x="120" y="251" text-anchor="middle" fill="#f59e0b" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">LVL 2 MAGE • SPARK BOLT</text>
+</svg>

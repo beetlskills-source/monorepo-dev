@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Orin">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e1318"/>
+      <stop offset="100%" stop-color="#17090c"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#fdba74" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#fdba74" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#fb7185" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#fdba74" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Robe -->
+  <path d="M72 200 L86 142 L154 142 L168 200 Z" fill="#9f1239" stroke="#4c0519" stroke-width="2.5"/>
+  <path d="M106 142 L120 198 L134 142" fill="#f59e0b" fill-opacity="0.35"/>
+  <!-- Head & Spiky Hair -->
+  <circle cx="120" cy="110" r="21" fill="#f8d0b0" stroke="#7c2d12" stroke-width="2"/>
+  <path d="M98 106 L94 86 L108 94 L116 78 L124 93 L138 82 L136 102 L144 106 Q132 95 120 96 Q108 95 98 106 Z" fill="#fb923c" stroke="#9a3412" stroke-width="1.8"/>
+  <circle cx="112" cy="112" r="2.5" fill="#0f172a"/>
+  <circle cx="128" cy="112" r="2.5" fill="#0f172a"/>
+  <path d="M115 121 Q120 124 125 121" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+  <!-- Cinder Blast Flame Orb -->
+  <path d="M174 146 Q160 124 176 104 Q180 118 188 110 Q196 128 182 146 Q178 152 174 146 Z" fill="#f97316" stroke="#fef08a" stroke-width="1.8"/>
+  <circle cx="178" cy="132" r="6" fill="#fde047"/>
+  <!-- Ember Sparks -->
+  <circle cx="158" cy="116" r="2.5" fill="#fbbf24"/>
+  <circle cx="194" cy="102" r="2" fill="#fb7185"/>
+  <circle cx="164" cy="96" r="2" fill="#fde047"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Orin</text>
+  <text x="120" y="251" text-anchor="middle" fill="#fdba74" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">LVL 3 SORCERER • CINDER BLAST</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Spore Viper">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a2918"/>
+      <stop offset="100%" stop-color="#0d160c"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#a3e635" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#c084fc" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Coiled Serpent Body -->
+  <path d="M68 198 Q56 174 86 166 Q120 158 148 168 Q178 178 164 198 Q146 208 120 198 Q94 188 68 198 Z" fill="#65a30d" stroke="#1a2e05" stroke-width="2.5"/>
+  <circle cx="94" cy="176" r="4.5" fill="#a855f7"/>
+  <circle cx="124" cy="174" r="4.5" fill="#a855f7"/>
+  <circle cx="150" cy="182" r="4.5" fill="#a855f7"/>
+  <!-- Viper Head & Fangs -->
+  <polygon points="94,108 120,86 146,108 134,128 106,128" fill="#84cc16" stroke="#1a2e05" stroke-width="2.2"/>
+  <circle cx="110" cy="106" r="3" fill="#fef08a"/>
+  <circle cx="130" cy="106" r="3" fill="#fef08a"/>
+  <line x1="110" y1="106" x2="110" y2="110" stroke="#0f172a" stroke-width="2"/>
+  <line x1="130" y1="106" x2="130" y2="110" stroke="#0f172a" stroke-width="2"/>
+  <polygon points="111,126 114,136 117,126" fill="#f8fafc"/>
+  <polygon points="123,126 126,136 129,126" fill="#f8fafc"/>
+  <path d="M120 128 L120 144 L114 150 M120 144 L126 150" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#a3e635" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Spore Viper</text>
+  <text x="120" y="251" text-anchor="middle" fill="#c084fc" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • VENOM FANG</text>
+</svg>

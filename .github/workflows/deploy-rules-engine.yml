@@ -1,0 +1,33 @@
+name: Deploy Rules Engine Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/singbaobao-dnd/rules_engine/**'
+      - '.github/workflows/deploy-rules-engine.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/singbaobao-dnd/rules_engine
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install Python dependencies and deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # pywrangler shells out to `npx --yes wrangler`; the monorepo root
+          # package.json pins devEngines to pnpm, which npm (11+) treats as a
+          # hard EBADDEVENGINES failure. --force downgrades that to a warning.
+          npm_config_force: 'true'
+        run: |
+          uv sync
+          uv run pywrangler deploy --name saga-time-rules

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Dock Cutthroat">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#29141c"/>
+      <stop offset="100%" stop-color="#14090e"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#fda4af" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#fda4af" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#f43f5e" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#fda4af" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Hooded Raider Cloak -->
+  <path d="M74 198 L86 144 L154 144 L166 198 Z" fill="#3f3f46" stroke="#18181b" stroke-width="2.5"/>
+  <path d="M96 108 Q96 82 120 82 Q144 82 144 108 Q144 128 120 130 Q96 128 96 108 Z" fill="#27272a" stroke="#09090b" stroke-width="2.2"/>
+  <circle cx="120" cy="112" r="17" fill="#e7c3a8" stroke="#7c2d12" stroke-width="1.8"/>
+  <circle cx="113" cy="112" r="2.3" fill="#e11d48"/>
+  <circle cx="127" cy="112" r="2.3" fill="#e11d48"/>
+  <line x1="115" y1="121" x2="125" y2="120" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+  <!-- Twin Dirks -->
+  <polygon points="62,134 44,116 56,140" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="58" y1="138" x2="66" y2="146" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="178,134 196,116 184,140" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="182" y1="138" x2="174" y2="146" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Dock Cutthroat</text>
+  <text x="120" y="251" text-anchor="middle" fill="#fda4af" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • TWIN DIRK</text>
+</svg>

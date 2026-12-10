@@ -1,0 +1,201 @@
+<section id="take-turn-card" class="card turn-card-waiting" aria-label="Take Turn">
+  <div class="turn-card-top">
+    <h2 class="section-heading">
+      <span>Take Turn</span>
+      <span class="section-caption">Multiplayer Turn &amp; Action Controls</span>
+    </h2>
+    <div id="status-bar" class="round-status-banner">Lobby — No Active Session</div>
+  </div>
+
+  <div id="turn-state-badge" class="turn-state-banner turn-state-red" role="status" aria-live="polite">
+    <strong>Not Your Turn:</strong> Waiting for a session or active turn.
+  </div>
+
+  <div id="next-turn-banner" class="next-turn-banner" aria-live="polite">
+    <strong>Next Up:</strong> Determining initiative...
+  </div>
+
+  <div class="turn-selectors">
+    <label class="field">
+      <span>Action</span>
+      <select id="action-select" aria-label="Choose turn action"></select>
+    </label>
+    <label class="field">
+      <span>Target</span>
+      <select id="target-select" aria-label="Choose turn target"></select>
+    </label>
+  </div>
+
+  <div class="cue-block" aria-label="Turn direction cue">
+    <label id="turn-cue-label" class="field">
+      <span id="turn-cue-title" class="cue-title">Turn Cue</span>
+      <input
+        id="turn-cue-input"
+        class="cue-input cue-pc"
+        type="text"
+        maxlength="240"
+        placeholder="Enter a short direction cue before clicking Run..."
+        disabled
+      />
+    </label>
+  </div>
+
+  <div class="button-row turn-actions-row" aria-label="Encounter actions">
+    <button id="resolve-btn" type="button" class="primary-turn-btn" disabled>Run</button>
+    <div class="secondary-actions">
+      <button id="reset-btn" type="button" class="secondary" disabled>New Encounter</button>
+      <button id="refresh-btn" type="button" class="secondary" disabled>Refresh State</button>
+    </div>
+  </div>
+
+  <div class="turn-outcome-wrap">
+    <span class="turn-outcome-label">Last Turn Result</span>
+    <div id="turn-effect-box" class="turn-effect-box" role="status" aria-live="polite">
+      No turn resolved yet.
+    </div>
+  </div>
+</section>
+
+<style>
+  .turn-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .turn-card-top .section-heading {
+    margin: 0;
+  }
+
+  .round-status-banner {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: var(--surface-2, rgba(30, 41, 59, 0.85));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+  }
+
+  .turn-state-banner {
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    margin-bottom: 0.65rem;
+    border: 1px solid transparent;
+  }
+
+  .turn-state-green {
+    background: rgba(20, 83, 45, 0.45);
+    border-color: rgba(74, 222, 128, 0.65);
+  }
+
+  .turn-state-red {
+    background: rgba(127, 29, 29, 0.32);
+    border-color: rgba(248, 113, 113, 0.45);
+  }
+
+  .turn-card-active {
+    border-color: rgba(74, 222, 128, 0.55);
+  }
+
+  .turn-card-waiting {
+    opacity: 0.97;
+  }
+
+  .next-turn-banner {
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    background: var(--surface-2, rgba(30, 41, 59, 0.65));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+    margin-bottom: 0.85rem;
+    font-size: 0.92rem;
+  }
+
+  .next-turn-banner.monster-turn {
+    border-color: rgba(251, 146, 60, 0.55);
+    background: rgba(124, 45, 18, 0.25);
+  }
+
+  .turn-selectors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .turn-selectors {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .cue-block {
+    margin-bottom: 0.85rem;
+  }
+
+  .cue-title {
+    display: inline-block;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .cue-input {
+    width: 100%;
+  }
+
+  .cue-input.cue-monster {
+    border-color: rgba(251, 146, 60, 0.65);
+  }
+
+  .cue-input.cue-pc {
+    border-color: rgba(96, 165, 250, 0.55);
+  }
+
+  .turn-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .primary-turn-btn {
+    min-width: 110px;
+    font-weight: 700;
+  }
+
+  .secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .turn-outcome-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .turn-outcome-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+  }
+
+  .turn-effect-box {
+    white-space: pre-line;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    background: var(--surface-2, rgba(15, 23, 42, 0.75));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+</style>

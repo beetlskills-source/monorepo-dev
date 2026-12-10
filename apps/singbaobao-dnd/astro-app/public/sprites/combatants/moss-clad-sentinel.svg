@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Moss-Clad Sentinel">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c2624"/>
+      <stop offset="100%" stop-color="#0e1413"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#4ade80" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#4ade80" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#94a3b8" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#4ade80" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Stone Pillar Body -->
+  <polygon points="74,200 84,128 156,128 166,200" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/>
+  <path d="M84 134 Q106 142 124 134 Q102 152 84 146 Z" fill="#22c55e" fill-opacity="0.75"/>
+  <path d="M132 162 Q150 158 160 168 Q144 176 132 170 Z" fill="#22c55e" fill-opacity="0.75"/>
+  <!-- Stone Head -->
+  <rect x="92" y="82" width="56" height="42" rx="8" fill="#475569" stroke="#1e293b" stroke-width="2.5"/>
+  <rect x="102" y="98" width="12" height="6" rx="2" fill="#4ade80"/>
+  <rect x="126" y="98" width="12" height="6" rx="2" fill="#4ade80"/>
+  <line x1="104" y1="114" x2="136" y2="114" stroke="#1e293b" stroke-width="2.5"/>
+  <!-- Stone Fist / Slam -->
+  <rect x="44" y="148" width="28" height="28" rx="7" fill="#64748b" stroke="#1e293b" stroke-width="2.2"/>
+  <rect x="168" y="148" width="28" height="28" rx="7" fill="#64748b" stroke="#1e293b" stroke-width="2.2"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Moss-Clad Sentinel</text>
+  <text x="120" y="251" text-anchor="middle" fill="#4ade80" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • STONE SLAM</text>
+</svg>

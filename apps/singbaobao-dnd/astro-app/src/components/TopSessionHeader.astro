@@ -1,0 +1,197 @@
+---
+import type { EncounterScenario } from "../data/scenarios";
+
+interface Props {
+  scenarios: EncounterScenario[];
+}
+
+const { scenarios } = Astro.props;
+---
+
+<header class="card top-header">
+  <div class="header-intro">
+    <div class="header-title-row">
+      <h1>Role Play Game</h1>
+      <div class="radio-group" role="radiogroup" aria-label="Choose your role mode">
+        <label class="radio-option">
+          <input type="radio" name="session-role-mode" id="mode-gm-radio" value="gm" checked />
+          <span>Game Master</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="session-role-mode" id="mode-player-radio" value="player" />
+          <span>Player</span>
+        </label>
+      </div>
+    </div>
+
+    <p id="top-hint-text" class="top-hint-text">
+      Choose an adventure and click <strong>Create Game</strong> to host a new encounter.
+    </p>
+
+    <div id="gm-controls-row" class="meta-row">
+      <select id="scenario-select" class="top-scenario-select" aria-label="Choose an adventure">
+        {scenarios.map((s) => (
+          <option value={s.id}>{s.title}</option>
+        ))}
+      </select>
+      <button id="create-game-btn" type="button">Create Game</button>
+    </div>
+
+    <div id="player-controls-row" class="meta-row is-hidden">
+      <label class="field top-session-field">
+        Game ID
+        <input
+          id="top-game-id-input"
+          class="field-game-id-input"
+          type="text"
+          maxlength="8"
+          placeholder="e.g. AHVQRV"
+        />
+      </label>
+      <button id="join-mode-btn" type="button">Join Game</button>
+    </div>
+
+    <div id="session-taglines-row" class="session-lines-row is-hidden" aria-live="polite">
+      <span id="tagline-role" class="top-hint-text">Role: Guest</span>
+      <span id="tagline-game-id" class="top-hint-text is-hidden"></span>
+      <span id="tagline-encounter" class="top-hint-text is-hidden"></span>
+    </div>
+
+    <p id="top-session-message" class="top-session-message" aria-live="polite"></p>
+  </div>
+</header>
+
+<script>
+  import { getGameSessionController } from "../scripts/gameSession";
+
+  const sessionController = getGameSessionController();
+  const gmRadio = document.getElementById("mode-gm-radio") as HTMLInputElement | null;
+  const playerRadio = document.getElementById("mode-player-radio") as HTMLInputElement | null;
+  const hintText = document.getElementById("top-hint-text") as HTMLElement | null;
+  const gmRow = document.getElementById("gm-controls-row") as HTMLElement | null;
+  const playerRow = document.getElementById("player-controls-row") as HTMLElement | null;
+  const taglinesRow = document.getElementById("session-taglines-row") as HTMLElement | null;
+  const taglineRole = document.getElementById("tagline-role") as HTMLElement | null;
+  const taglineGameId = document.getElementById("tagline-game-id") as HTMLElement | null;
+  const taglineEncounter = document.getElementById("tagline-encounter") as HTMLElement | null;
+
+  function syncTopHeaderUI() {
+    const snap = sessionController.getSnapshot();
+    const specsList = Array.isArray(snap?.specs) ? snap.specs : [];
+    const isGm = snap?.mode === "gm";
+    const hasSession = Boolean(snap?.gameId);
+
+    if (gmRadio) gmRadio.checked = isGm;
+    if (playerRadio) playerRadio.checked = !isGm;
+
+    if (gmRow) gmRow.classList.toggle("is-hidden", !isGm);
+    if (playerRow) playerRow.classList.toggle("is-hidden", isGm);
+
+    if (hintText) {
+      hintText.innerHTML = isGm
+        ? "Choose an adventure and click <strong>Create Game</strong> to host a new encounter."
+        : "Enter a Game ID and click <strong>Join Game</strong> to claim a character in an existing table.";
+    }
+
+    if (taglinesRow) {
+      taglinesRow.classList.toggle("is-hidden", !hasSession);
+    }
+
+    if (taglineRole) {
+      taglineRole.textContent = `Role: ${snap?.roleName ?? "Guest"}`;
+    }
+
+    if (taglineGameId) {
+      if (snap?.gameId) {
+        taglineGameId.textContent = `Game ID: ${snap.gameId}`;
+        taglineGameId.classList.remove("is-hidden");
+      } else {
+        taglineGameId.textContent = "";
+        taglineGameId.classList.add("is-hidden");
+      }
+    }
+
+    if (taglineEncounter) {
+      if (hasSession) {
+        const scenarioTitle = sessionController.getSelectedScenario().title;
+        const selectedCount = specsList.filter((c) =>
+          sessionController.isCombatantSelected(c)
+        ).length;
+        const rosterNote = selectedCount > 0 ? ` (${selectedCount} active)` : "";
+        taglineEncounter.textContent = `Encounter: ${scenarioTitle}${rosterNote}`;
+        taglineEncounter.classList.remove("is-hidden");
+      } else {
+        taglineEncounter.textContent = "";
+        taglineEncounter.classList.add("is-hidden");
+      }
+    }
+  }
+
+  gmRadio?.addEventListener("change", () => {
+    if (gmRadio.checked) {
+      sessionController.setMode("gm", { focusInput: false, clearMessage: true });
+      syncTopHeaderUI();
+    }
+  });
+
+  playerRadio?.addEventListener("change", () => {
+    if (playerRadio.checked) {
+      sessionController.setMode("player", { focusInput: true, clearMessage: true });
+      syncTopHeaderUI();
+    }
+  });
+
+  window.addEventListener("rpg:roster-updated", syncTopHeaderUI);
+  window.addEventListener("rpg:session-state", syncTopHeaderUI);
+
+  syncTopHeaderUI();
+</script>
+
+<style>
+  .header-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .radio-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0.32rem 0.75rem;
+  }
+
+  .radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .radio-option input[type="radio"] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .top-scenario-select {
+    width: auto;
+    min-width: 240px;
+  }
+
+  .session-lines-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1.15rem;
+  }
+</style>

@@ -1,0 +1,27 @@
+<section class="card story-card" aria-label="Old Sage narration">
+  <h2 class="section-heading">
+    <span>Old Sage says...</span>
+    <span id="story-sync-caption" class="section-caption">Shared table narration (live WebSocket sync)</span>
+  </h2>
+  <div id="narrative-box" class="narrative-box" aria-live="polite">The encounter begins...</div>
+</section>
+
+<style>
+  .story-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .narrative-box {
+    white-space: pre-line;
+    line-height: 1.55;
+    max-height: 36rem;
+    overflow-y: auto;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    background: var(--surface-2, rgba(15, 23, 42, 0.7));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+    font-size: 0.95rem;
+  }
+</style>

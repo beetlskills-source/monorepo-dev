@@ -1,0 +1,36 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "saga-time",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	"assets": {
+		"directory": "./dist/client",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			"binding": "RULES_ENGINE",
+			"service": "saga-time-rules"
+		}
+	],
+	"routes": [
+		{
+			"pattern": "dnd.singbaobao.com",
+			"custom_domain": true
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "SESSION",
+			"id": "61aa967f45fd4bea86cc861d55f6abc6"
+		}
+	],
+  	"vars": {
+    	"PUBLIC_RULES_WS_URL": "wss://saga-time-rules.beetlskillsapi.workers.dev"
+  	}	
+}

@@ -1,0 +1,359 @@
+---
+import Layout from "../layouts/Layout.astro";
+import TopSessionHeader from "../components/TopSessionHeader.astro";
+import TakeTurnCard from "../components/TakeTurnCard.astro";
+import CombatTabsCard from "../components/CombatTabsCard.astro";
+import StoryPanel from "../components/StoryPanel.astro";
+import { getScenarios } from "../data/scenarios";
+
+const scenarios = getScenarios();
+---
+
+<Layout title="Role Play Game">
+  <div class="app-shell">
+    <TopSessionHeader scenarios={scenarios} />
+
+    <section
+      id="claim-characters-section"
+      class="claim-characters-section is-hidden"
+      aria-label="Claim Characters"
+      data-role="none"
+    >
+      <div class="claim-panel-header">
+        <h2 class="claim-panel-title">Claim Characters</h2>
+        <div class="claim-tabs" role="tablist" aria-label="Character Categories">
+          <button
+            id="tab-pc"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-pc"
+            class="claim-tab is-active"
+            data-tab="pc"
+          >
+            Player Characters
+          </button>
+          <button
+            id="tab-npc"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-npc"
+            class="claim-tab"
+            data-tab="npc"
+          >
+            Non-Player Characters (controlled by Game Master)
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="panel-pc"
+        role="tabpanel"
+        aria-labelledby="tab-pc"
+        class="claim-tabpanel"
+        data-tabpanel="pc"
+      >
+        <div
+          id="pc-claimed-list"
+          class="claimed-characters-list"
+          aria-label="Claimed Player Characters"
+        ></div>
+        <div id="pc-picker-controls" class="claim-picker-controls">
+          <label for="pc-select" class="claim-picker-label">Select a Player Character</label>
+          <select id="pc-select" class="claim-select">
+            <option value="">-- Choose a Player Character --</option>
+          </select>
+          <button id="pc-add-btn" type="button" class="claim-add-btn">Claim Character</button>
+        </div>
+      </div>
+
+      <div
+        id="panel-npc"
+        role="tabpanel"
+        aria-labelledby="tab-npc"
+        class="claim-tabpanel is-hidden"
+        data-tabpanel="npc"
+      >
+        <div
+          id="npc-claimed-list"
+          class="claimed-characters-list"
+          aria-label="Active Non-Player Characters"
+        ></div>
+        <div id="npc-picker-controls" class="claim-picker-controls">
+          <label for="npc-select" class="claim-picker-label">Select a Non-Player Character</label>
+          <select id="npc-select" class="claim-select">
+            <option value="">-- Choose a Non-Player Character --</option>
+          </select>
+          <button id="npc-add-btn" type="button" class="claim-add-btn">Add NPC</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="workspace-grid" class="workspace-grid is-hidden">
+      <div class="left-column">
+        <TakeTurnCard />
+        <CombatTabsCard />
+      </div>
+
+      <StoryPanel />
+    </div>
+  </div>
+
+  <style is:global>
+    .is-hidden {
+      display: none !important;
+    }
+
+    .claim-characters-section {
+      margin: 1rem 0;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.65);
+    }
+
+    .claim-panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 0.75rem;
+    }
+
+    .claim-panel-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .claim-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .claim-tab {
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: transparent;
+      color: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .claim-tab.is-active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.85);
+      font-weight: 600;
+    }
+
+    .claimed-characters-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .claimed-character-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.8);
+      font-size: 0.875rem;
+    }
+
+    .claimed-character-owner {
+      opacity: 0.8;
+      font-size: 0.8rem;
+    }
+
+    .claimed-character-remove {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      padding: 0 0.2rem;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .claim-picker-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .claim-picker-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .claim-select {
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.95);
+      color: inherit;
+      font-size: 0.875rem;
+    }
+
+    .npc-player-label {
+      display: inline-block;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .claim-add-btn {
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid rgba(96, 165, 250, 0.7);
+      background: rgba(37, 99, 235, 0.3);
+      color: inherit;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .claim-empty-note {
+      margin: 0;
+      font-size: 0.875rem;
+      opacity: 0.75;
+    }
+  </style>
+
+  <script>
+    import { initGameApp, getGameSessionController } from "../scripts/gameSession";
+
+    initGameApp();
+
+    type RosterCombatant = {
+      id?: string;
+      name?: string;
+      role?: string;
+      owner_user_id?: string | null;
+      claimedBy?: string;
+    };
+
+    type RosterEventDetail = {
+      specs?: RosterCombatant[];
+      claimed_pcs?: RosterCombatant[];
+      active_npcs?: RosterCombatant[];
+    };
+
+    const sessionController = getGameSessionController();
+    const tabPc = document.getElementById("tab-pc") as HTMLButtonElement | null;
+    const tabNpc = document.getElementById("tab-npc") as HTMLButtonElement | null;
+    const panelPc = document.getElementById("panel-pc") as HTMLElement | null;
+    const panelNpc = document.getElementById("panel-npc") as HTMLElement | null;
+
+    let activeClaimTab: "pc" | "npc" = "pc";
+
+    function syncClaimTabs() {
+      const isPc = activeClaimTab === "pc";
+      if (tabPc) {
+        tabPc.classList.toggle("is-active", isPc);
+        tabPc.setAttribute("aria-selected", String(isPc));
+      }
+      if (tabNpc) {
+        tabNpc.classList.toggle("is-active", !isPc);
+        tabNpc.setAttribute("aria-selected", String(!isPc));
+      }
+      if (panelPc) {
+        panelPc.classList.toggle("is-hidden", !isPc);
+        panelPc.hidden = !isPc;
+      }
+      if (panelNpc) {
+        panelNpc.classList.toggle("is-hidden", isPc);
+        panelNpc.hidden = isPc;
+      }
+    }
+
+    function syncOwnedChipLabels(detail?: RosterEventDetail) {
+      const snap = sessionController.getSnapshot() as {
+        specs?: RosterCombatant[];
+        claimed_pcs?: RosterCombatant[];
+        actorUserId?: string;
+      };
+      const actorId = snap?.actorUserId ?? "";
+      const specsList =
+        Array.isArray(detail?.specs) && detail.specs.length > 0
+          ? detail.specs
+          : Array.isArray(snap?.specs)
+            ? snap.specs
+            : [];
+      const claimedList =
+        Array.isArray(detail?.claimed_pcs) && detail.claimed_pcs.length > 0
+          ? detail.claimed_pcs
+          : Array.isArray(snap?.claimed_pcs)
+            ? snap.claimed_pcs
+            : [];
+
+      const pcChips = document.querySelectorAll<HTMLElement>(
+        "#pc-claimed-list .claimed-character-chip"
+      );
+      pcChips.forEach((chip) => {
+        const ownerEl = chip.querySelector<HTMLElement>(".claimed-character-owner");
+        if (!ownerEl) return;
+        const rawText = chip.firstChild?.textContent?.trim() ?? "";
+        const matchedSpec = specsList.find(
+          (s) => (s.name ?? "").trim().toLowerCase() === rawText.toLowerCase()
+        );
+        const matchedClaim = claimedList.find(
+          (c) =>
+            (matchedSpec?.id && c.id === matchedSpec.id) ||
+            (c.name ?? "").trim().toLowerCase() === rawText.toLowerCase()
+        );
+
+        const ownerId = matchedSpec?.owner_user_id ?? matchedClaim?.claimedBy ?? "";
+        const isMine =
+          (actorId && ownerId === actorId) ||
+          (!actorId && (ownerId === "Player" || ownerId === "Host"));
+
+        if (isMine) {
+          ownerEl.textContent = "(You)";
+        } else if (ownerId) {
+          ownerEl.textContent = "(Claimed)";
+        }
+      });
+    }
+
+    tabPc?.addEventListener("click", () => {
+      activeClaimTab = "pc";
+      syncClaimTabs();
+      syncOwnedChipLabels();
+    });
+
+    tabNpc?.addEventListener("click", () => {
+      activeClaimTab = "npc";
+      syncClaimTabs();
+      syncOwnedChipLabels();
+    });
+
+    window.addEventListener("rpg:roster-updated", (event: Event) => {
+      const custom = event as CustomEvent<RosterEventDetail>;
+      syncClaimTabs();
+      syncOwnedChipLabels(custom.detail);
+    });
+
+    window.addEventListener("rpg:session-state", (event: Event) => {
+      const custom = event as CustomEvent<RosterEventDetail>;
+      syncClaimTabs();
+      syncOwnedChipLabels(custom.detail);
+    });
+
+    syncClaimTabs();
+    syncOwnedChipLabels();
+  </script>
+</Layout>

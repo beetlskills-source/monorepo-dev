@@ -1,0 +1,184 @@
+<section class="card combat-tabs-card" aria-label="Combat details and log">
+  <div class="tab-bar" role="tablist" aria-label="Combat views">
+    <button
+      id="tab-combat-btn"
+      type="button"
+      role="tab"
+      aria-selected="true"
+      aria-controls="panel-combat"
+      class="tab-btn active"
+    >
+      Vital Statistics
+    </button>
+    <button
+      id="tab-log-btn"
+      type="button"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-log"
+      class="tab-btn"
+    >
+      Full Log
+    </button>
+  </div>
+
+  <div
+    id="panel-combat"
+    role="tabpanel"
+    aria-labelledby="tab-combat-btn"
+    class="tab-panel"
+  >
+    <ul id="combatants-list" class="clean-list combatants-list" aria-label="Active combatants"></ul>
+  </div>
+
+  <div
+    id="panel-log"
+    role="tabpanel"
+    aria-labelledby="tab-log-btn"
+    class="tab-panel"
+    hidden
+  >
+    <ul id="events-log" class="clean-list events-log" aria-label="Encounter event log"></ul>
+  </div>
+</section>
+
+<script>
+  import { getGameSessionController } from "../scripts/gameSession";
+
+  const sessionController = getGameSessionController();
+  const tabCombatBtn = document.getElementById("tab-combat-btn") as HTMLButtonElement | null;
+  const tabLogBtn = document.getElementById("tab-log-btn") as HTMLButtonElement | null;
+  const panelCombat = document.getElementById("panel-combat") as HTMLElement | null;
+  const panelLog = document.getElementById("panel-log") as HTMLElement | null;
+  const combatantsList = document.getElementById("combatants-list") as HTMLUListElement | null;
+
+  function setTab(mode: "combat" | "log") {
+    const isCombat = mode === "combat";
+    if (tabCombatBtn) {
+      tabCombatBtn.classList.toggle("active", isCombat);
+      tabCombatBtn.setAttribute("aria-selected", String(isCombat));
+      tabCombatBtn.tabIndex = isCombat ? 0 : -1;
+    }
+    if (tabLogBtn) {
+      tabLogBtn.classList.toggle("active", !isCombat);
+      tabLogBtn.setAttribute("aria-selected", String(!isCombat));
+      tabLogBtn.tabIndex = !isCombat ? 0 : -1;
+    }
+    if (panelCombat) {
+      panelCombat.hidden = !isCombat;
+    }
+    if (panelLog) {
+      panelLog.hidden = isCombat;
+    }
+  }
+
+  function pruneUnselectedCombatantRows() {
+    if (!combatantsList) return;
+    const snap = sessionController.getSnapshot();
+    if (!snap.hasSession) return;
+
+    const items = combatantsList.querySelectorAll<HTMLLIElement>("li");
+    items.forEach((li) => {
+      const sprite = li.querySelector<HTMLElement>("[data-combatant-id]");
+      const cid = sprite?.dataset.combatantId;
+      if (cid && !sessionController.isCombatantSelected({ id: cid })) {
+        li.remove();
+      }
+    });
+  }
+
+  tabCombatBtn?.addEventListener("click", () => setTab("combat"));
+  tabLogBtn?.addEventListener("click", () => setTab("log"));
+
+  tabCombatBtn?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setTab("log");
+      tabLogBtn?.focus();
+    }
+  });
+
+  tabLogBtn?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setTab("combat");
+      tabCombatBtn?.focus();
+    }
+  });
+
+  window.addEventListener("rpg:roster-updated", pruneUnselectedCombatantRows);
+  window.addEventListener("rpg:session-state", pruneUnselectedCombatantRows);
+</script>
+
+<style>
+  .combat-tabs-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+    padding-bottom: 0.5rem;
+  }
+
+  .tab-btn {
+    padding: 0.42rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(96, 165, 250, 0.75);
+    font-weight: 600;
+  }
+
+  .tab-panel {
+    max-height: 24rem;
+    overflow-y: auto;
+  }
+
+  .clean-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .combatants-list li {
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    background: var(--surface-2, rgba(30, 41, 59, 0.65));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+    font-size: 0.88rem;
+  }
+
+  .combatants-list li.combatant-active {
+    border-color: rgba(74, 222, 128, 0.75);
+    background: rgba(20, 83, 45, 0.35);
+    font-weight: 600;
+  }
+
+  .combatants-list li.combatant-defeated {
+    opacity: 0.58;
+  }
+
+  .events-log li {
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    background: var(--surface-2, rgba(15, 23, 42, 0.65));
+    border-left: 3px solid rgba(96, 165, 250, 0.6);
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+</style>

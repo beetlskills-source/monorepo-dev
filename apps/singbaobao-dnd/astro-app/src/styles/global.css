@@ -1,0 +1,585 @@
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #0b1220;
+  --border: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-text: #082f49;
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --radius: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+}
+
+.top-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1.25rem;
+  padding: 0.85rem 1.15rem;
+}
+
+.top-scenario-field {
+  min-width: 240px;
+}
+
+.header-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 960px;
+}
+
+.header-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.radio-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.32rem 0.75rem;
+}
+
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  margin: 0;
+}
+
+.radio-option input[type="radio"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+}
+
+.mode-button-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.top-header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.top-hint-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.top-hint-text strong {
+  color: var(--text);
+}
+
+.top-session-message {
+  margin: 0.1rem 0 0;
+  min-height: 1.1rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.85rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.top-session-field,
+.top-role-field {
+  min-width: 145px;
+}
+
+.role-value-input {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.round-status-banner {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.45rem 0.7rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.meta-pill {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.65rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.status-badge {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.controls-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  padding-top: 0.35rem;
+}
+
+input,
+select {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.48rem 0.65rem;
+  font-size: 0.92rem;
+}
+
+.field-game-id-input {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
+button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 7px;
+  padding: 0.52rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.05s ease;
+}
+
+button:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+button.small-btn {
+  padding: 0.28rem 0.65rem;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.section-header-row .section-heading {
+  margin: 0;
+}
+
+.claim-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.claim-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.claim-stat-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.55rem;
+}
+
+.claim-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.7rem;
+}
+
+.join-status {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--accent);
+  min-height: 1.2em;
+}
+
+/* Main two-column workspace: Left = Turn + Combat/Log tabs, Right = Story */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.section-heading {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.section-caption {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Turn ownership visual cues: Green when user's turn, Red when waiting */
+.turn-card-active {
+  border-color: var(--success);
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35);
+}
+
+.turn-card-waiting {
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.18);
+}
+
+.turn-state-banner {
+  border-radius: 7px;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.92rem;
+}
+
+.turn-state-green {
+  background: rgba(74, 222, 128, 0.14);
+  border: 1px solid var(--success);
+  color: #dcfce7;
+}
+
+.turn-state-red {
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid var(--danger);
+  color: #fee2e2;
+}
+
+.next-turn-banner {
+  background: var(--surface-2);
+  border-left: 4px solid var(--accent);
+  border-radius: 7px;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.92rem;
+}
+
+.next-turn-banner.monster-turn {
+  border-left-color: var(--warning);
+}
+
+.turn-selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.cue-block {
+  margin-top: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.cue-input.cue-pc {
+  background-color: #0c2340;
+  border-color: #38bdf8;
+  color: #f1f5f9;
+}
+
+.cue-input.cue-monster {
+  background-color: #2b1118;
+  border-color: #fb7185;
+  color: #ffe4e6;
+}
+
+.cue-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.turn-effect-box {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text);
+  white-space: pre-line;
+  min-height: 3.2rem;
+}
+
+/* Tabs for Vital Statistics vs Full Log */
+.tab-bar {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.tab-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.tab-btn.active {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.clean-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.clean-list li {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.combatant-defeated {
+  opacity: 0.62;
+}
+
+.combatant-active {
+  border-color: var(--accent) !important;
+}
+
+/* Right Story panel: stretches to match left column height on desktop */
+.story-card {
+  position: sticky;
+  top: 1rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.narrative-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 0.95rem;
+  flex: 1 1 auto;
+  min-height: 360px;
+  max-height: 680px;
+  overflow-y: auto;
+  white-space: pre-line;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.claim-hp-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.claim-hp-badge.hp-healthy {
+  color: var(--success);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.claim-hp-badge.hp-low {
+  color: var(--warning);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.claim-hp-badge.hp-zero {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.claim-character-select {
+  width: auto;
+  min-width: 210px;
+}
+
+.claim-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.claim-title-row .section-heading {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .story-card {
+    position: static;
+    height: auto;
+  }
+
+  .narrative-box {
+    flex: initial;
+    height: 320px;
+    max-height: 320px;
+  }
+
+  .turn-selectors {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Placed after .workspace-grid so display: none overrides display: grid */
+.is-hidden {
+  display: none !important;
+}

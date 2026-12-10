@@ -1,0 +1,545 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adventures (Mobile) — Adventure Runner</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#9B4500',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD8A42',
+        'light-on-secondary-container': '#682C00',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#A73400',
+        'light-on-tertiary-container': '#FFC9B7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#1A1B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E8E7F3',
+        'light-surface-container-highest': '#E2E1ED',
+        'light-on-surface': '#1A1B23',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'light-inverse-primary': '#B7C4FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#FFB68E',
+        'dark-on-secondary': '#532200',
+        'dark-secondary-container': '#AB4C00',
+        'dark-on-secondary-container': '#FFE2D5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-tertiary-container': '#A73400',
+        'dark-on-tertiary-container': '#FFC9B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E2E1ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#1A1B23',
+        'dark-surface-container': '#1E1F27',
+        'dark-surface-container-high': '#282932',
+        'dark-surface-container-highest': '#33343D',
+        'dark-on-surface': '#E2E1ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E2E1ED',
+        'dark-inverse-on-surface': '#2E3039',
+        'dark-inverse-primary': '#2151DA',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col w-full overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Compact Mobile Top Bar with Left-Edge Menu Button -->
+    <header class="sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="flex items-center gap-2.5">
+        <button id="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer" class="inline-flex items-center justify-center w-11 h-11 -ml-1.5 rounded-sm text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">menu</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">explore</span>
+          </div>
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Adventure Runner</span>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-primary" data-design-text-token="label-md">Adventures</span>
+    </header>
+
+    <!-- Dimmed Backdrop -->
+    <div id="drawer-backdrop" class="fixed inset-0 bg-light-scrim/40 z-40 hidden" aria-hidden="true"></div>
+
+    <!-- Slide-Out Left Navigation Drawer -->
+    <aside id="mobile-drawer" aria-label="Primary navigation" class="fixed top-0 left-0 z-50 w-64 min-h-[884px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between p-4 -translate-x-full transition-transform duration-surface-enter ease-surface-enter shadow-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center justify-between px-1 pt-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">explore</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface leading-tight" data-design-text-token="title-md">Adventure Runner</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tabletop Combat Prep</span>
+            </div>
+          </div>
+          <button id="mobile-menu-close" type="button" aria-label="Close navigation menu" class="inline-flex items-center justify-center w-10 h-10 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1.5" aria-label="Workspace sections">
+          <a href="#adventures" aria-current="page" class="flex items-center gap-3 px-3.5 min-h-[44px] rounded-sm bg-light-surface-container-low text-light-primary border border-light-outline-variant/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">swords</span>
+            <span data-design-text-token="label-lg">Adventures</span>
+          </a>
+          <a href="#narration" class="flex items-center gap-3 px-3.5 min-h-[44px] rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg">Narration</span>
+          </a>
+          <a href="#character-sheet" class="flex items-center gap-3 px-3.5 min-h-[44px] rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-lg">Character Sheet</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-light-outline-variant px-2">
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Plain-English RPG Rules</p>
+        <p class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">3 Saved Adventures</p>
+      </div>
+    </aside>
+
+    <!-- Single-Column Main Content -->
+    <main class="flex-1 px-4 py-5 flex flex-col gap-5">
+      <!-- Top Controls: Adventure Switcher + Create New Adventure Button -->
+      <section aria-label="Adventure selection" class="flex flex-col gap-3">
+        <!-- COMPONENT: select-native -->
+        <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Switch Adventure</span>
+          <select id="adventure-switcher" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+            <option value="new" selected data-design-text-token="body-md">+ Draft: New Adventure</option>
+            <option value="sunken-ford" data-design-text-token="body-md">Ambush at Sunken Ford</option>
+            <option value="watchtower" data-design-text-token="body-md">Ruined Watchtower</option>
+            <option value="iron-vault" data-design-text-token="body-md">The Iron Vault</option>
+          </select>
+        </label>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button id="create-new-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Create New Adventure</span>
+        </button>
+      </section>
+
+      <!-- Stacked Mobile Adventure Builder Form -->
+      <!-- COMPONENT: card-action -->
+      <form id="mobile-adventure-form" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm flex flex-col">
+        <!-- Scene Setup -->
+        <div class="p-4 flex flex-col gap-4 border-b border-light-outline-variant">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">New Adventure</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Build your scene, creatures, destructibles, and abilities.</p>
+          </div>
+
+          <!-- Adventure Name -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Adventure Name</span>
+            <input id="adventure-name-input" type="text" value="Ambush at Sunken Ford" placeholder="e.g., Ambush at Sunken Ford" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          </label>
+
+          <!-- Starting Narrative -->
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Starting Narrative</span>
+            <textarea id="starting-narrative-input" rows="4" placeholder="Describe what players see when combat begins..." class="w-full px-3.5 py-2.5 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md leading-relaxed focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">Lantern light catches the wet timber of a makeshift blockade across the shallow river crossing. From behind the planks, a goblin scout raises a shortbow.</textarea>
+          </label>
+        </div>
+
+        <!-- Creatures Section -->
+        <section aria-labelledby="mobile-creatures-heading" class="p-4 flex flex-col gap-3 border-b border-light-outline-variant">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">swords</span>
+              <h2 id="mobile-creatures-heading" class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Creatures</h2>
+            </div>
+            <span id="creatures-count" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1 active</span>
+          </div>
+
+          <div id="creatures-list" class="flex flex-col gap-2.5">
+            <!-- Sample: Goblin Scout (HP 12) -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-center justify-between gap-2">
+              <div class="flex flex-col gap-1 min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Goblin Scout</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">HP 12</span>
+                  <span class="font-mono text-mono-sm text-light-secondary bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">Attack 4</span>
+                </div>
+              </div>
+              <button type="button" aria-label="Remove Goblin Scout" onclick="this.closest(&#39;div.bg-light-surface-container-low&#39;).remove(); updateCounts();" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stacked Add Creature -->
+          <div class="bg-light-surface border border-dashed border-light-outline-variant rounded-md p-3 flex flex-col gap-2.5">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Creature Name</span>
+              <input id="new-creature-name" type="text" placeholder="e.g., Goblin Bruiser" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">HP</span>
+                <input id="new-creature-hp" type="number" min="1" placeholder="12" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Attack</span>
+                <input id="new-creature-attack" type="number" min="0" placeholder="4" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums">
+              </label>
+            </div>
+            <button id="add-creature-btn" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add Creature</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Destructibles Section -->
+        <section aria-labelledby="mobile-destructibles-heading" class="p-4 flex flex-col gap-3 border-b border-light-outline-variant">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">shield</span>
+              <h2 id="mobile-destructibles-heading" class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Destructibles</h2>
+            </div>
+            <span id="destructibles-count" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1 active</span>
+          </div>
+
+          <div id="destructibles-list" class="flex flex-col gap-2.5">
+            <!-- Sample: Barricade Gate (HP 25) -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-center justify-between gap-2">
+              <div class="flex flex-col gap-1 min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Barricade Gate</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">HP 25</span>
+                </div>
+              </div>
+              <button type="button" aria-label="Remove Barricade Gate" onclick="this.closest(&#39;div.bg-light-surface-container-low&#39;).remove(); updateCounts();" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stacked Add Destructible -->
+          <div class="bg-light-surface border border-dashed border-light-outline-variant rounded-md p-3 flex flex-col gap-2.5">
+            <div class="grid grid-cols-3 gap-2.5">
+              <label class="col-span-2 flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Object Name</span>
+                <input id="new-destructible-name" type="text" placeholder="e.g., Rope Bridge" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              </label>
+              <label class="col-span-1 flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">HP</span>
+                <input id="new-destructible-hp" type="number" min="1" placeholder="25" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums">
+              </label>
+            </div>
+            <button id="add-destructible-btn" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add Destructible</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Abilities Section -->
+        <section aria-labelledby="mobile-abilities-heading" class="p-4 flex flex-col gap-3 border-b border-light-outline-variant">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">bolt</span>
+              <h2 id="mobile-abilities-heading" class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Abilities</h2>
+            </div>
+            <span id="abilities-count" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1 active</span>
+          </div>
+
+          <div id="abilities-list" class="flex flex-col gap-2.5">
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Shield Bash</span>
+                  <span class="font-mono text-mono-sm text-light-primary bg-light-surface-container-lowest px-2 py-0.5 rounded-full border border-light-outline-variant" data-design-text-token="mono-sm">At Will</span>
+                </div>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Deal 6 damage and push an enemy back 5 feet.</p>
+              </div>
+              <button type="button" aria-label="Remove Shield Bash" onclick="this.closest(&#39;div.bg-light-surface-container-low&#39;).remove(); updateCounts();" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stacked Add Ability -->
+          <div class="bg-light-surface border border-dashed border-light-outline-variant rounded-md p-3 flex flex-col gap-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Ability Name</span>
+                <input id="new-ability-name" type="text" placeholder="e.g., Breach Charge" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Use / Cooldown</span>
+                <input id="new-ability-use" type="text" placeholder="e.g., 1 / Turn" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              </label>
+            </div>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Effect</span>
+              <input id="new-ability-effect" type="text" placeholder="Plain-language effect description" class="w-full min-h-[44px] px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+            </label>
+            <button id="add-ability-btn" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add Ability</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Form Footer Actions -->
+        <footer class="p-4 bg-light-surface-container-low rounded-b-md flex flex-col gap-2.5">
+          <p id="save-feedback" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Ready to save to your Adventure Runner library.
+          </p>
+          <!-- COMPONENT: button-primary -->
+          <button id="save-adventure-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+            <span data-design-text-token="label-lg">Save Adventure</span>
+          </button>
+          <button id="reset-form-btn" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container">
+            <span data-design-text-token="label-lg">Reset Form</span>
+          </button>
+        </footer>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const drawer = document.getElementById('mobile-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    const openBtn = document.getElementById('mobile-menu-toggle');
+    const closeBtn = document.getElementById('mobile-menu-close');
+
+    function openDrawer() {
+      drawer.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+      openBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeDrawer() {
+      drawer.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+      openBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    openBtn.addEventListener('click', openDrawer);
+    closeBtn.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    function updateCounts() {
+      document.getElementById('creatures-count').textContent = document.getElementById('creatures-list').children.length + ' active';
+      document.getElementById('destructibles-count').textContent = document.getElementById('destructibles-list').children.length + ' active';
+      document.getElementById('abilities-count').textContent = document.getElementById('abilities-list').children.length + ' active';
+    }
+
+    document.getElementById('add-creature-btn').addEventListener('click', () => {
+      const name = document.getElementById('new-creature-name').value.trim() || 'Goblin Scout';
+      const hp = parseInt(document.getElementById('new-creature-hp').value, 10) || 12;
+      const atk = parseInt(document.getElementById('new-creature-attack').value, 10) || 4;
+      const row = document.createElement('div');
+      row.className = 'bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-center justify-between gap-2';
+      row.innerHTML = `
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md"></span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">HP ${hp}</span>
+            <span class="font-mono text-mono-sm text-light-secondary bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">Attack ${atk}</span>
+          </div>
+        </div>
+        <button type="button" aria-label="Remove creature" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+        </button>
+      `;
+      row.querySelector('[data-design-text-token="title-md"]').textContent = name;
+      row.querySelector('button').addEventListener('click', () => { row.remove(); updateCounts(); });
+      document.getElementById('creatures-list').appendChild(row);
+      document.getElementById('new-creature-name').value = '';
+      document.getElementById('new-creature-hp').value = '';
+      document.getElementById('new-creature-attack').value = '';
+      updateCounts();
+    });
+
+    document.getElementById('add-destructible-btn').addEventListener('click', () => {
+      const name = document.getElementById('new-destructible-name').value.trim() || 'Barricade Gate';
+      const hp = parseInt(document.getElementById('new-destructible-hp').value, 10) || 25;
+      const row = document.createElement('div');
+      row.className = 'bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-center justify-between gap-2';
+      row.innerHTML = `
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md"></span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-lowest px-2.5 py-0.5 rounded-full border border-light-outline-variant tabular-nums" data-design-text-token="mono-sm">HP ${hp}</span>
+          </div>
+        </div>
+        <button type="button" aria-label="Remove destructible" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+        </button>
+      `;
+      row.querySelector('[data-design-text-token="title-md"]').textContent = name;
+      row.querySelector('button').addEventListener('click', () => { row.remove(); updateCounts(); });
+      document.getElementById('destructibles-list').appendChild(row);
+      document.getElementById('new-destructible-name').value = '';
+      document.getElementById('new-destructible-hp').value = '';
+      updateCounts();
+    });
+
+    document.getElementById('add-ability-btn').addEventListener('click', () => {
+      const name = document.getElementById('new-ability-name').value.trim() || 'Breach Charge';
+      const use = document.getElementById('new-ability-use').value.trim() || '1 / Turn';
+      const effect = document.getElementById('new-ability-effect').value.trim() || 'Deal 12 damage to a Destructible object.';
+      const row = document.createElement('div');
+      row.className = 'bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex items-start justify-between gap-2';
+      row.innerHTML = `
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md"></span>
+            <span class="font-mono text-mono-sm text-light-primary bg-light-surface-container-lowest px-2 py-0.5 rounded-full border border-light-outline-variant" data-design-text-token="mono-sm"></span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm"></p>
+        </div>
+        <button type="button" aria-label="Remove ability" class="inline-flex items-center justify-center w-11 h-11 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+        </button>
+      `;
+      row.querySelector('[data-design-text-token="title-md"]').textContent = name;
+      row.querySelector('[data-design-text-token="mono-sm"]').textContent = use;
+      row.querySelector('[data-design-text-token="body-sm"]').textContent = effect;
+      row.querySelector('button').addEventListener('click', () => { row.remove(); updateCounts(); });
+      document.getElementById('abilities-list').appendChild(row);
+      document.getElementById('new-ability-name').value = '';
+      document.getElementById('new-ability-use').value = '';
+      document.getElementById('new-ability-effect').value = '';
+      updateCounts();
+    });
+
+    function clearToNewDraft() {
+      document.getElementById('adventure-switcher').value = 'new';
+      document.getElementById('adventure-name-input').value = '';
+      document.getElementById('starting-narrative-input').value = '';
+      document.getElementById('save-feedback').textContent = 'Ready to save to your Adventure Runner library.';
+      document.getElementById('adventure-name-input').focus();
+    }
+
+    document.getElementById('create-new-btn').addEventListener('click', clearToNewDraft);
+    document.getElementById('reset-form-btn').addEventListener('click', clearToNewDraft);
+    document.getElementById('mobile-adventure-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('adventure-name-input').value.trim() || 'Untitled Adventure';
+      document.getElementById('save-feedback').textContent = `"${title}" saved to your Adventure Runner library.`;
+    });
+  </script>
+
+
+</body></html>

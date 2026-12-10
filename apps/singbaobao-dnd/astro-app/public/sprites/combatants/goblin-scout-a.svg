@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Goblin Scout A">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b2e14"/>
+      <stop offset="100%" stop-color="#0e1a0a"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#bef264" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#bef264" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#84cc16" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#bef264" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Leather Tunic -->
+  <path d="M82 198 L90 148 L150 148 L158 198 Z" fill="#4d7c0f" stroke="#1a2e05" stroke-width="2.5"/>
+  <!-- Pointed Ears & Goblin Head -->
+  <polygon points="94,108 62,96 92,120" fill="#65a30d" stroke="#1a2e05" stroke-width="2"/>
+  <polygon points="146,108 178,96 148,120" fill="#65a30d" stroke="#1a2e05" stroke-width="2"/>
+  <ellipse cx="120" cy="112" rx="25" ry="21" fill="#65a30d" stroke="#1a2e05" stroke-width="2.2"/>
+  <circle cx="110" cy="109" r="4" fill="#fef08a" stroke="#1a2e05" stroke-width="1.5"/>
+  <circle cx="130" cy="109" r="4" fill="#fef08a" stroke="#1a2e05" stroke-width="1.5"/>
+  <circle cx="110" cy="109" r="1.8" fill="#dc2626"/>
+  <circle cx="130" cy="109" r="1.8" fill="#dc2626"/>
+  <path d="M108 122 Q120 128 132 121" fill="none" stroke="#1a2e05" stroke-width="2" stroke-linecap="round"/>
+  <!-- Shortbow -->
+  <path d="M174 128 Q194 156 174 184" fill="none" stroke="#a16207" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="174" y1="128" x2="174" y2="184" stroke="#e2e8f0" stroke-width="1.2"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#84cc16" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Goblin Scout A</text>
+  <text x="120" y="251" text-anchor="middle" fill="#bef264" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • SHORTBOW</text>
+</svg>

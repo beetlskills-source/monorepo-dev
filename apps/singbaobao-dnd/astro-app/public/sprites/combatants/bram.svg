@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Bram">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2016"/>
+      <stop offset="100%" stop-color="#16110b"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#fcd34d" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#fcd34d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#f59e0b" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#fcd34d" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Heavy Armor -->
+  <path d="M72 198 L84 140 L156 140 L168 198 Z" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>
+  <path d="M84 142 L156 142 L150 174 L90 174 Z" fill="#92400e" stroke="#fbbf24" stroke-width="1.5"/>
+  <!-- Head & Beard -->
+  <circle cx="120" cy="106" r="21" fill="#f6cfb0" stroke="#7c2d12" stroke-width="2"/>
+  <path d="M99 112 Q100 134 120 136 Q140 134 141 112 Q132 122 120 122 Q108 122 99 112 Z" fill="#92400e" stroke="#451a03" stroke-width="1.8"/>
+  <circle cx="112" cy="108" r="2.4" fill="#0f172a"/>
+  <circle cx="128" cy="108" r="2.4" fill="#0f172a"/>
+  <!-- Battleaxe on Right -->
+  <line x1="176" y1="184" x2="186" y2="82" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M184 88 Q212 84 212 114 Q212 134 182 128 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.2"/>
+  <!-- Javelin on Left -->
+  <line x1="56" y1="186" x2="72" y2="86" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="72,82 67,96 77,96" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Bram</text>
+  <text x="120" y="251" text-anchor="middle" fill="#fcd34d" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">LVL 2 FIGHTER • BATTLEAXE</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280" role="img" aria-label="Tide Hulker">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10282c"/>
+      <stop offset="100%" stop-color="#071417"/>
+    </linearGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="44%" r="45%">
+      <stop offset="0%" stop-color="#a3e635" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#a3e635" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="228" height="268" rx="22" fill="url(#bgGrad)" stroke="#2dd4bf" stroke-width="3"/>
+  <rect x="14" y="14" width="212" height="252" rx="16" fill="none" stroke="#a3e635" stroke-width="1.2" stroke-opacity="0.45"/>
+  <circle cx="120" cy="124" r="88" fill="url(#auraGrad)"/>
+  <ellipse cx="120" cy="204" rx="58" ry="11" fill="#090d16" fill-opacity="0.45"/>
+  
+  <!-- Hulking Sea Brute -->
+  <path d="M58 200 L70 128 Q120 118 170 128 L182 200 Z" fill="#115e59" stroke="#042f2e" stroke-width="2.5"/>
+  <!-- Barnacles -->
+  <circle cx="80" cy="146" r="6" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="92" cy="156" r="4" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="160" cy="148" r="6" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+  <!-- Head -->
+  <rect x="92" y="84" width="56" height="44" rx="14" fill="#134e4a" stroke="#042f2e" stroke-width="2.5"/>
+  <circle cx="108" cy="104" r="4" fill="#a3e635"/>
+  <circle cx="132" cy="104" r="4" fill="#a3e635"/>
+  <path d="M104 119 Q120 125 136 119" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Poison Brine Lash -->
+  <path d="M174 152 Q204 134 196 106 Q190 88 206 76" fill="none" stroke="#84cc16" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="206" cy="76" r="4" fill="#bef264"/>
+  
+  <rect x="22" y="222" width="196" height="34" rx="10" fill="#0f172a" fill-opacity="0.88" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="120" y="237" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.4">Tide Hulker</text>
+  <text x="120" y="251" text-anchor="middle" fill="#a3e635" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">MONSTER • BRINE LASH</text>
+</svg>
