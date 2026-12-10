@@ -612,7 +612,43 @@ class GameSession(DurableObject):
         if not isinstance(data, dict):
             return
         msg_type = data.get("type")
-        if msg_type in ("sync", "roster_update"):
+
+        if msg_type == "roster_update":
+            # Roster mutations arriving over the socket are applied server-side and
+            # then broadcast, so the WebSocket itself is a reliable mutation path
+            # (not just a nudge to re-broadcast stored state).
+            # Stored combatants are used as the source of truth for HP/turn data;
+            # only ownership is derived from the incoming roster selections.
+            has_roster = isinstance(data.get("claimed_pcs"), list) or isinstance(
+                data.get("active_npcs"), list
+            )
+            if not has_roster:
+                await self.broadcast_state()
+                return
+
+            current = await self.get_state()
+            if current is None:
+                return
+
+            claimed = (
+                data.get("claimed_pcs")
+                if isinstance(data.get("claimed_pcs"), list)
+                else current.get("claimed_pcs", [])
+            )
+            active = (
+                data.get("active_npcs")
+                if isinstance(data.get("active_npcs"), list)
+                else current.get("active_npcs", [])
+            )
+            await self.sync_roster(
+                user_id=data.get("user_id") or data.get("actor_user_id"),
+                claimed_pcs=[item for item in claimed if isinstance(item, dict)],
+                active_npcs=[item for item in active if isinstance(item, dict)],
+                combatants=None,
+            )
+            return
+
+        if msg_type == "sync":
             await self.broadcast_state()
 
     async def webSocketClose(self, ws, code, reason, wasClean):

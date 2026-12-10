@@ -90,6 +90,14 @@ export function initCombatSession(
   let socketUrlOverride = "";
   let pendingRosterPayload: string | null = null;
   let pendingFollowUpSyncGameId: string | null = null;
+  // Latest state_sync frame received while the client was busy/narrating.
+  // Kept so roster changes are not lost; flushed as soon as we are idle again.
+  let pendingStateSync: {
+    id: string;
+    state: StoredGameState;
+    entries?: string[];
+    narrative?: string;
+  } | null = null;
 
   function setJoinStatusText(message: string) {
     if (joinStatus) {
@@ -156,6 +164,7 @@ export function initCombatSession(
     socketUrlOverride = "";
     pendingRosterPayload = null;
     pendingFollowUpSyncGameId = null;
+    pendingStateSync = null;
     if (socket) {
       const current = socket;
       socket = null;
@@ -184,6 +193,18 @@ export function initCombatSession(
     } else {
       pendingFollowUpSyncGameId = normalized;
     }
+  }
+
+  function flushPendingStateSync() {
+    if (isBusyRequest || isNarrating) return;
+    const pending = pendingStateSync;
+    if (!pending) return;
+    pendingStateSync = null;
+    applyStoredState(pending.id, pending.state, {
+      fallbackEntries: pending.entries,
+      fallbackNarrative: pending.narrative,
+      wsUrl: socketUrlOverride || undefined,
+    });
   }
 
   function connectSessionSocket(targetGameId: string, explicitWsUrl?: string) {
@@ -248,7 +269,18 @@ export function initCombatSession(
       if (msgGameId !== currentGameId) return;
 
       if (msg.type === "state_sync" && msg.state) {
-        if (isBusyRequest || isNarrating) return;
+        // A state_sync frame can arrive while this client is mid-request or
+        // narrating. Dropping it would lose roster/state changes made elsewhere,
+        // so stash the latest frame and flush it once we are idle again.
+        if (isBusyRequest || isNarrating) {
+          pendingStateSync = {
+            id: currentGameId,
+            state: msg.state,
+            entries: msg.narrative_entries,
+            narrative: msg.narrative,
+          };
+          return;
+        }
         applyStoredState(currentGameId, msg.state, {
           fallbackEntries: msg.narrative_entries,
           fallbackNarrative: msg.narrative,
@@ -258,8 +290,16 @@ export function initCombatSession(
       }
 
       if (msg.type === "roster_update") {
-        if (isBusyRequest || isNarrating) return;
         if (msg.state) {
+          if (isBusyRequest || isNarrating) {
+            pendingStateSync = {
+              id: currentGameId,
+              state: msg.state,
+              entries: msg.narrative_entries,
+              narrative: msg.narrative,
+            };
+            return;
+          }
           applyStoredState(currentGameId, msg.state, {
             fallbackEntries: msg.narrative_entries,
             fallbackNarrative: msg.narrative,
@@ -267,6 +307,8 @@ export function initCombatSession(
           });
           return;
         }
+
+        if (isBusyRequest || isNarrating) return;
 
         const incomingCombatants = Array.isArray(msg.combatants)
           ? msg.combatants
@@ -658,6 +700,7 @@ export function initCombatSession(
     getIsBusyRequest: () => isBusyRequest,
     setIsBusyRequest: (busy) => {
       isBusyRequest = busy;
+      if (!busy) flushPendingStateSync();
     },
     getNarrativeEntries: () => narrativeEntries,
     applyStoredState,
@@ -991,6 +1034,7 @@ export function initCombatSession(
       isBusyRequest = false;
       createGameBtn.disabled = false;
       renderControls(sessionController.getGameId() ? "IN_PROGRESS" : "LOBBY");
+      flushPendingStateSync();
     }
   }
 
@@ -1154,6 +1198,7 @@ export function initCombatSession(
       await aiFloater.hideAfterMinDuration(3000);
       isNarrating = false;
       renderNarrativeBox();
+      flushPendingStateSync();
     }
   }
 
@@ -1256,6 +1301,7 @@ export function initCombatSession(
       isBusyRequest = false;
       const activeGameId = sessionController.getGameId();
       renderControls(activeGameId ? "IN_PROGRESS" : "LOBBY");
+      flushPendingStateSync();
       if (activeGameId) {
         void loadExistingEncounter(activeGameId);
       }
