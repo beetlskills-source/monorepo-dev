@@ -723,6 +723,7 @@ export function initCombatSession(
     states = [];
     narrativeEntries = [];
     isNarrating = false;
+    isBusyRequest = false;
     claimRows = [];
     spriteController.resetAnimationKey();
 
@@ -1148,18 +1149,21 @@ export function initCombatSession(
     const priorText = getStitchedNarrative();
     const activeStates = getActiveStates();
     const overallOutcome = resolveOverallOutcome(status, activeStates);
-    isNarrating = true;
-    renderNarrativeBox();
-    aiFloater.showForAction({
-      actorName,
-      targetName,
-      action: selectedAction,
-      events: outcomeEvents,
-      states: activeStates,
-      overallOutcome,
-    });
 
     try {
+      // Set isNarrating inside the try so a failure in the floater cannot
+      // leave the flag stuck and block deferred state_sync flushing.
+      isNarrating = true;
+      renderNarrativeBox();
+      aiFloater.showForAction({
+        actorName,
+        targetName,
+        action: selectedAction,
+        events: outcomeEvents,
+        states: activeStates,
+        overallOutcome,
+      });
+
       const res = await fetch("/apis/narrate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

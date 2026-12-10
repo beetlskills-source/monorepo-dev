@@ -1070,8 +1070,11 @@ export function createGameSessionController(): GameSessionController {
           gameId,
           actorUserId: activeActorId,
           specs: latestSpecs,
-          claimed_pcs: claimedPCs,
-          active_npcs: activeNPCs,
+          // Honor an explicit roster payload when provided (e.g. a state_sync
+          // from another client). Falling back to the local arrays keeps the
+          // local-edit call sites unchanged.
+          claimed_pcs: payload.claimed_pcs ?? claimedPCs,
+          active_npcs: payload.active_npcs ?? activeNPCs,
         },
       })
     );
