@@ -12,6 +12,13 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # astro-app is a standalone app with its own lockfile (not a pnpm-workspace
+    # member), so it is installed from its own directory. This deliberately
+    # avoids a repo-wide `pnpm install`, which would pull in every other
+    # workspace project (e.g. apps/coachos) and fail if any of them are broken.
+    defaults:
+      run:
+        working-directory: apps/singbaobao-dnd/astro-app
     steps:
       - uses: actions/checkout@v6
 
@@ -22,20 +29,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
 
       - name: Install dependencies
-        env:
-          # The monorepo root package.json pins devEngines to pnpm; npm 11+ treats a
-          # mismatch as a hard EBADDEVENGINES failure. --force downgrades that to a warning.
-          npm_config_force: 'true'
         run: pnpm install --no-frozen-lockfile
 
-      - name: Build and deploy Astro Worker
-        working-directory: apps/singbaobao-dnd/astro-app
+      - name: Build and deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          npm_config_force: 'true'
         # `deploy` = `astro build && wrangler deploy` (see astro-app/package.json).
         run: pnpm run deploy

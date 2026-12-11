@@ -663,10 +663,12 @@ are kept as **Resolved** notes for traceability.)
   `uv run pywrangler deploy --name saga-time-rules`.
 - `deploy-astro-app.yml` — path filter `apps/singbaobao-dnd/astro-app/**`, `working-directory:
   apps/singbaobao-dnd/astro-app`, using `pnpm/action-setup@v4` (pnpm `12.21.0`) +
-  `actions/setup-node@v4` then `pnpm install` (root) + `pnpm run build` + `wrangler deploy`.
+  `actions/setup-node@v4` then `pnpm install` + `pnpm run deploy` (`astro build && wrangler
+  deploy`). `astro-app` is a **standalone** app (not a `pnpm-workspace` member — the root glob
+  `apps/*` does not match the nested `apps/singbaobao-dnd/astro-app`), so it is installed from its
+  own directory using its own `pnpm-lock.yaml`, never via a repo-wide `pnpm install`.
 
-Both use the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets and set
-`npm_config_force: 'true'` to bypass the root `devEngines` pnpm pin. The Astro worker can also be
+Both use the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets. The Astro worker can also be
 deployed manually with `pnpm --dir apps/singbaobao-dnd/astro-app run deploy`.
 
 ## 14. Verification
