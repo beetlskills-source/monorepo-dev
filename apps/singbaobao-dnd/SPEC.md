@@ -646,7 +646,8 @@ are kept as **Resolved** notes for traceability.)
 - `vars`: `PUBLIC_RULES_WS_URL = "wss://saga-time-rules.beetlskillsapi.workers.dev"`.
 - Env read by routes: `RULES_ENGINE`, `RULES_API_URL`, `PUBLIC_RULES_API_URL`,
   `PUBLIC_RULES_WS_URL`, `RULES_WS_URL`, `OPENROUTER_API_KEY`.
-- Scripts (`package.json`): `dev`, `build`, `preview`, `astro`. Node `>=22.23.4`.
+- Scripts (`package.json`): `dev`, `build`, `preview`, `deploy`, `astro`. Node `>=22.23.4`.
+  `deploy` is `astro build && wrangler deploy` (same convention as `apps/client-x`).
 
 **`rules_engine/wrangler.jsonc` (`saga-time-rules`)**
 - `main`: `src/entry.py`; `compatibility_flags: ["python_workers"]`.
@@ -655,10 +656,18 @@ are kept as **Resolved** notes for traceability.)
 - `pyproject.toml`: `name = "saga-time-rules"`, `requires-python = ">=3.12"`, dep `fastapi`,
   dev group `workers-py`.
 
-**Deploy**: `.github/workflows/deploy-rules-engine.yml` runs on push to `main`, `working-directory:
-rules_engine`, using `astral-sh/setup-uv@v5` then `uv sync` +
-`uv run pywrangler deploy --name saga-time-rules`. (The Astro worker is deployed separately via its
-own tooling.) Secrets used: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+**Deploy**: two GitHub Actions workflows under `.github/workflows/`, both on push to `main` and
+`workflow_dispatch`:
+- `deploy-rules-engine.yml` — path filter `apps/singbaobao-dnd/rules_engine/**`, `working-directory:
+  rules_engine`, using `astral-sh/setup-uv@v5` then `uv sync` +
+  `uv run pywrangler deploy --name saga-time-rules`.
+- `deploy-astro-app.yml` — path filter `apps/singbaobao-dnd/astro-app/**`, `working-directory:
+  apps/singbaobao-dnd/astro-app`, using `pnpm/action-setup@v4` (pnpm `12.21.0`) +
+  `actions/setup-node@v4` then `pnpm install` (root) + `pnpm run build` + `wrangler deploy`.
+
+Both use the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets and set
+`npm_config_force: 'true'` to bypass the root `devEngines` pnpm pin. The Astro worker can also be
+deployed manually with `pnpm --dir apps/singbaobao-dnd/astro-app run deploy`.
 
 ## 14. Verification
 
