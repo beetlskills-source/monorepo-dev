@@ -24,20 +24,22 @@ type CombatantLike = {
   is_active?: boolean;
 };
 
+type RosterEntry = string | { id?: string; name?: string; claimedBy?: string };
+
 type StoredGamePayload = {
   narrative?: string;
   narrative_entries?: string[];
-  selected_pc_ids?: string[];
-  claimed_pcs?: string[];
-  active_npcs?: string[];
-  selected_combatant_ids?: string[];
+  selected_pc_ids?: RosterEntry[];
+  claimed_pcs?: RosterEntry[];
+  active_npcs?: RosterEntry[];
+  selected_combatant_ids?: RosterEntry[];
   state?: {
     narrative?: string;
     narrative_entries?: string[];
-    selected_pc_ids?: string[];
-    claimed_pcs?: string[];
-    active_npcs?: string[];
-    selected_combatant_ids?: string[];
+    selected_pc_ids?: RosterEntry[];
+    claimed_pcs?: RosterEntry[];
+    active_npcs?: RosterEntry[];
+    selected_combatant_ids?: RosterEntry[];
   };
 };
 
@@ -82,6 +84,35 @@ function buildRulesEngineUrl(path: string): {
   };
 }
 
+/**
+ * Stored roster entries may be bare ids (legacy `selected_c*_ids`) or the
+ * `{ id, name, claimedBy }` objects persisted in `claimed_pcs` / `active_npcs`.
+ * Collect both the id and the display name (lower-cased) so downstream
+ * filtering by id or name stays accurate.
+ */
+function collectRosterKeys(list: unknown, ids: Set<string>, names: Set<string>): void {
+  if (!Array.isArray(list)) return;
+  for (const entry of list) {
+    if (typeof entry === "string") {
+      const key = entry.trim().toLowerCase();
+      if (key) {
+        ids.add(key);
+        names.add(key);
+      }
+      continue;
+    }
+    if (entry && typeof entry === "object") {
+      const obj = entry as { id?: unknown; name?: unknown };
+      if (typeof obj.id === "string" && obj.id.trim()) {
+        ids.add(obj.id.trim().toLowerCase());
+      }
+      if (typeof obj.name === "string" && obj.name.trim()) {
+        names.add(obj.name.trim().toLowerCase());
+      }
+    }
+  }
+}
+
 function extractRosterSelection(data: StoredGamePayload): RosterSelectionInfo {
   const rawIdLists = [
     data.selected_pc_ids,
@@ -98,23 +129,10 @@ function extractRosterSelection(data: StoredGamePayload): RosterSelectionInfo {
   const selectedNames = new Set<string>();
 
   for (const list of rawIdLists) {
-    if (!Array.isArray(list)) continue;
-    for (const entry of list) {
-      if (typeof entry === "string" && entry.trim()) {
-        selectedIds.add(entry.trim().toLowerCase());
-        selectedNames.add(entry.trim().toLowerCase());
-      }
-    }
+    collectRosterKeys(list, selectedIds, selectedNames);
   }
-
   for (const list of rawClaimedLists) {
-    if (!Array.isArray(list)) continue;
-    for (const entry of list) {
-      if (typeof entry === "string" && entry.trim()) {
-        selectedIds.add(entry.trim().toLowerCase());
-        selectedNames.add(entry.trim().toLowerCase());
-      }
-    }
+    collectRosterKeys(list, selectedIds, selectedNames);
   }
 
   return { hasExplicitSelection, selectedIds, selectedNames };

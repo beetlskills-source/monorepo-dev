@@ -2,7 +2,7 @@ import type { EncounterScenario } from "./index";
 
 export const scenario: EncounterScenario = {
   id: "ruined-watchtower",
-  title: "Ruined Watchtower (Lvl 2)",
+  title: "Ruined Watchtower",
   description: "Two adventurers hold the broken tower steps against a swamp stalker and a venomous viper.",
   maxRounds: 10,
   combatants: [

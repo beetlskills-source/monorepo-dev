@@ -1,6 +1,14 @@
 import { getScenarios, type EncounterScenario } from "../data/scenarios";
 import type { CombatantSpec, RosterCharacterSelection } from "./apis/turn";
+import { getCombatantSpriteUrl } from "./combatantSprites";
 import { initCombatSession } from "./combatSession";
+import { rollD20 } from "./dice";
+import {
+  applySessionState,
+  getSessionState,
+  resetSessionState,
+  subscribeSessionState,
+} from "./sessionStore";
 
 export type SessionMode = "gm" | "player";
 export type EffectiveRole = "Guest" | "Host" | "Player";
@@ -32,6 +40,8 @@ export interface GameSessionSnapshot {
   specs: CombatantSpec[];
   claimed_pcs: CharacterEntry[];
   active_npcs: CharacterEntry[];
+  encounterId: string;
+  encounterName: string;
 }
 
 export interface GameSessionController {
@@ -109,7 +119,6 @@ export function createGameSessionController(): GameSessionController {
   const sessionTaglinesRow = document.getElementById("session-taglines-row");
   const taglineRole = document.getElementById("tagline-role");
   const taglineGameId = document.getElementById("tagline-game-id");
-  const taglineEncounter = document.getElementById("tagline-encounter");
   const scenarioSelect = document.getElementById("scenario-select") as HTMLSelectElement | null;
   const topGameIdInput = document.getElementById("top-game-id-input") as HTMLInputElement | null;
   const topSessionMessage = document.getElementById("top-session-message");
@@ -146,11 +155,16 @@ export function createGameSessionController(): GameSessionController {
   let hasExplicitRosterState = false;
   let lastRosterSourceKey = "";
   let isSyncingRoster = false;
-  let npcPlayerLabelEl = document.getElementById("npc-player-readonly-label");
+
+  // Any non-player combatant role. Scenarios use "monster", but NPC/enemy
+  // variants must be treated identically so enemy presence detection is robust.
+  function isEnemyRole(role: string | undefined): boolean {
+    const normalized = (role ?? "player").trim().toLowerCase();
+    return normalized === "monster" || normalized === "npc" || normalized === "enemy";
+  }
 
   function isNpcOrMonsterRole(role: string | undefined): boolean {
-    const normalized = (role ?? "player").toLowerCase();
-    return normalized === "monster" || normalized === "npc";
+    return isEnemyRole(role);
   }
 
   function resolveEffectiveActorId(targetGameId: string = gameId): string {
@@ -629,20 +643,29 @@ export function createGameSessionController(): GameSessionController {
       return false;
     }
 
-    const role = (combatant.role ?? "player").toLowerCase();
-    if (role === "monster" || role === "npc") {
-      if (activeNPCs.length > 0) {
-        return activeNPCs.some((npc) => npc.id === combatant.id);
-      }
+    // The normalized session snapshot is the authoritative roster. Consulting it
+    // directly means a page refresh or a WebSocket `state_sync`/`roster_update`
+    // clears the "Waiting for Enemy / NPC" banner immediately, even before the
+    // local roster cache has been rehydrated from specs.
+    const snapshot = getSessionState();
+    const role = (combatant.role ?? "player").trim().toLowerCase();
+    const snapshotPcIds = snapshot.claimed_pcs.map((pc) => pc.id);
+    const snapshotNpcIds = snapshot.active_npcs.map((npc) => npc.id);
+
+    if (snapshotPcIds.includes(combatant.id)) return true;
+    if (snapshotNpcIds.includes(combatant.id)) return true;
+
+    if (isEnemyRole(role)) {
+      if (activeNPCs.some((npc) => npc.id === combatant.id)) return true;
+      const spec = latestSpecs.find((c) => c.id === combatant.id);
+      if (spec?.owner_user_id) return true;
+      if (snapshotNpcIds.length > 0 || activeNPCs.length > 0) return false;
       return !hasExplicitRosterState;
     }
 
-    if (claimedPCs.length > 0) {
-      return claimedPCs.some((pc) => pc.id === combatant.id);
-    }
-    if (combatant.owner_user_id) {
-      return true;
-    }
+    if (claimedPCs.some((pc) => pc.id === combatant.id)) return true;
+    if (combatant.owner_user_id) return true;
+    if (snapshotPcIds.length > 0 || claimedPCs.length > 0) return false;
     return !hasExplicitRosterState;
   }
 
@@ -669,13 +692,116 @@ export function createGameSessionController(): GameSessionController {
     activeTab = nextTab;
     const isPc = activeTab === "pc";
 
+    // Roving tabindex: only the selected tab is in the tab order, matching the
+    // WAI-ARIA tabs pattern so arrow keys move between tabs.
     tabPc?.classList.toggle("is-active", isPc);
     tabPc?.setAttribute("aria-selected", String(isPc));
+    tabPc?.setAttribute("tabindex", isPc ? "0" : "-1");
     panelPc?.classList.toggle("is-hidden", !isPc);
 
     tabNpc?.classList.toggle("is-active", !isPc);
     tabNpc?.setAttribute("aria-selected", String(!isPc));
+    tabNpc?.setAttribute("tabindex", isPc ? "-1" : "0");
     panelNpc?.classList.toggle("is-hidden", isPc);
+  }
+
+  function handleTabKeydown(event: KeyboardEvent): void {
+    const key = event.key;
+    if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") {
+      return;
+    }
+    event.preventDefault();
+    const nextTab: "pc" | "npc" =
+      key === "Home" ? "pc" : key === "End" ? "npc" : activeTab === "pc" ? "npc" : "pc";
+    setActiveTab(nextTab);
+    (nextTab === "pc" ? tabPc : tabNpc)?.focus();
+  }
+
+  function findSpecById(id: string): CombatantSpec | undefined {
+    return latestSpecs.find((s) => s.id === id);
+  }
+
+  function combatantInitFor(id: string): number {
+    const liveState = getSessionState().states.find((s) => s.id === id);
+    const init = liveState?.initiative ?? findSpecById(id)?.initiative;
+    return typeof init === "number" ? init : 0;
+  }
+
+  function combatantHpLabel(id: string): string {
+    const liveState = getSessionState().states.find((s) => s.id === id);
+    const spec = findSpecById(id);
+    const maxHp = liveState?.max_hp ?? spec?.max_hp ?? 0;
+    if (!maxHp) return "";
+    const currentHp =
+      typeof liveState?.current_hp === "number"
+        ? liveState.current_hp
+        : typeof spec?.current_hp === "number"
+          ? spec.current_hp
+          : maxHp;
+    return `${Math.max(0, currentHp)}/${maxHp}`;
+  }
+
+  // Initiative-sorted order: highest `init` first, with a deterministic
+  // name/id tie-breaker so every client renders the pills in the same order.
+  function sortEntriesByInitiative(entries: CharacterEntry[]): CharacterEntry[] {
+    return [...entries].sort((a, b) => {
+      const initDiff = combatantInitFor(b.id) - combatantInitFor(a.id);
+      if (initDiff !== 0) return initDiff;
+      const nameDiff = a.name.localeCompare(b.name);
+      if (nameDiff !== 0) return nameDiff;
+      return a.id.localeCompare(b.id);
+    });
+  }
+
+  function abilityModifier(score: number | undefined): number {
+    const safeScore = typeof score === "number" && !Number.isNaN(score) ? score : 10;
+    return Math.floor((safeScore - 10) / 2);
+  }
+
+  // Announce a freshly added character's initiative so the animated roll modal
+  // can show the `1d20 + DEX = Init` calculation and its slot in the order.
+  function emitInitiativeRoll(entry: CharacterEntry): void {
+    const spec = findSpecById(entry.id);
+    const dexMod = abilityModifier(spec?.ability_scores?.DEX);
+    const storedInit = spec?.initiative;
+    const total = typeof storedInit === "number" ? storedInit : rollD20() + dexMod;
+    // Derive the d20 face from the stored total so the modal calculation
+    // matches the initiative the character actually slots in with.
+    let d20 = total - dexMod;
+    if (d20 < 1 || d20 > 20) d20 = rollD20();
+    const ordered = sortEntriesByInitiative([
+      ...claimedPCs.filter((pc) => !removedCombatantIds.has(pc.id)),
+      ...activeNPCs.filter((npc) => !removedCombatantIds.has(npc.id)),
+    ]);
+    const slotIndex = ordered.findIndex((c) => c.id === entry.id);
+    window.dispatchEvent(
+      new CustomEvent("rpg:initiative-roll", {
+        detail: {
+          name: entry.name,
+          spriteUrl: getCombatantSpriteUrl(entry.name, spec?.role),
+          d20,
+          dexMod,
+          total,
+          slotIndex: slotIndex >= 0 ? slotIndex + 1 : ordered.length,
+          totalCount: ordered.length,
+        },
+      })
+    );
+  }
+
+  function buildChipIcon(
+    entry: CharacterEntry,
+    spec: CombatantSpec | undefined
+  ): HTMLImageElement {
+    const icon = document.createElement("img");
+    icon.className = "claimed-character-chip-icon";
+    icon.src = getCombatantSpriteUrl(entry.name, spec?.role);
+    icon.alt = "";
+    icon.dataset.charInfoId = entry.id;
+    icon.tabIndex = 0;
+    icon.setAttribute("role", "button");
+    icon.title = `View details for ${entry.name}`;
+    return icon;
   }
 
   function renderClaimedPCs(): void {
@@ -714,15 +840,27 @@ export function createGameSessionController(): GameSessionController {
 
     const activeActorId = resolveEffectiveActorId(gameId);
     const host = isGameMaster();
-    visiblePcs.forEach((pc) => {
+    sortEntriesByInitiative(visiblePcs).forEach((pc) => {
       const chip = document.createElement("span");
       chip.className = "claimed-character-chip";
+      chip.dataset.characterId = pc.id;
+
+      const matchedSpec = findSpecById(pc.id);
+      chip.appendChild(buildChipIcon(pc, matchedSpec));
 
       const nameSpan = document.createElement("span");
+      nameSpan.className = "claimed-character-name";
       nameSpan.textContent = pc.name;
       chip.appendChild(nameSpan);
 
-      const matchedSpec = latestSpecs.find((s) => s.id === pc.id);
+      const hpLabel = combatantHpLabel(pc.id);
+      if (hpLabel) {
+        const hpSpan = document.createElement("span");
+        hpSpan.className = "claimed-character-hp";
+        hpSpan.textContent = hpLabel;
+        chip.appendChild(hpSpan);
+      }
+
       const isMine = isClaimedByCurrentUser(pc, matchedSpec);
       const ownerLabel = isMine ? "You" : pc.claimedBy ? "Claimed" : "";
 
@@ -797,13 +935,26 @@ export function createGameSessionController(): GameSessionController {
     }
 
     const host = isGameMaster();
-    visibleNpcs.forEach((npc) => {
+    sortEntriesByInitiative(visibleNpcs).forEach((npc) => {
       const chip = document.createElement("span");
       chip.className = "claimed-character-chip";
+      chip.dataset.characterId = npc.id;
+
+      const matchedSpec = findSpecById(npc.id);
+      chip.appendChild(buildChipIcon(npc, matchedSpec));
 
       const nameSpan = document.createElement("span");
+      nameSpan.className = "claimed-character-name";
       nameSpan.textContent = npc.name;
       chip.appendChild(nameSpan);
+
+      const hpLabel = combatantHpLabel(npc.id);
+      if (hpLabel) {
+        const hpSpan = document.createElement("span");
+        hpSpan.className = "claimed-character-hp";
+        hpSpan.textContent = hpLabel;
+        chip.appendChild(hpSpan);
+      }
 
       const gmTag = document.createElement("span");
       gmTag.className = "claimed-character-owner";
@@ -834,7 +985,6 @@ export function createGameSessionController(): GameSessionController {
     if (isGameMaster()) {
       npcSelect.classList.remove("is-hidden");
       npcAddBtn.classList.remove("is-hidden");
-      npcPlayerLabelEl?.classList.add("is-hidden");
 
       const activeIds = new Set(
         activeNPCs.filter((n) => !removedCombatantIds.has(n.id)).map((n) => n.id)
@@ -863,16 +1013,6 @@ export function createGameSessionController(): GameSessionController {
     } else {
       npcSelect.classList.add("is-hidden");
       npcAddBtn.classList.add("is-hidden");
-
-      if (!npcPlayerLabelEl) {
-        npcPlayerLabelEl = document.createElement("span");
-        npcPlayerLabelEl.id = "npc-player-readonly-label";
-        npcPlayerLabelEl.className = "npc-player-label";
-        npcPickerControls.appendChild(npcPlayerLabelEl);
-      }
-
-      npcPlayerLabelEl.classList.remove("is-hidden");
-      npcPlayerLabelEl.textContent = "Non-Player Characters are controlled by the Game Master.";
     }
   }
 
@@ -901,6 +1041,10 @@ export function createGameSessionController(): GameSessionController {
     claimSectionRevealed = true;
     syncRosterWithSource(latestSpecs);
     syncTopSectionsUI({ specs: latestSpecs });
+    // Creating a game or joining with a Game ID should drop the compact/collapsed
+    // view and show the top section and Claim Characters section fully expanded.
+    // index.astro owns the collapse state and reacts to this decoupled event.
+    window.dispatchEvent(new CustomEvent("rpg:expand-panels"));
   }
 
   function syncTopSectionsUI(params?: {
@@ -935,41 +1079,23 @@ export function createGameSessionController(): GameSessionController {
 
     if (hasSession) {
       if (taglineRole) taglineRole.textContent = `Role: ${roleName}`;
-      if (isGm) {
-        if (taglineGameId) {
+      if (taglineGameId) {
+        if (isGm) {
           taglineGameId.innerHTML = `Game ID: <strong>${gameId}</strong>`;
           taglineGameId.classList.remove("is-hidden");
+        } else {
+          taglineGameId.classList.add("is-hidden");
         }
-        taglineEncounter?.classList.add("is-hidden");
-      } else {
-        if (taglineEncounter) {
-          const title = params?.encounterTitle ?? inferEncounterTitle(specs);
-          taglineEncounter.textContent = `Adventure: ${title}`;
-          taglineEncounter.classList.remove("is-hidden");
-        }
-        taglineGameId?.classList.add("is-hidden");
       }
-    } else {
-      taglineGameId?.classList.add("is-hidden");
-      taglineEncounter?.classList.add("is-hidden");
+    } else if (taglineGameId) {
+      taglineGameId.classList.add("is-hidden");
     }
 
-    syncClaimCharactersVisibility(roleName, specs);
+    // NOTE: `#tagline-encounter` is written solely by TopSessionHeader.astro so
+    // the Host's synced adventure title (session state `encounter_name`) always
+    // wins over each client's local scenario default (see Feature 3).
 
-    window.dispatchEvent(
-      new CustomEvent("rpg:role-changed", {
-        detail: {
-          role: roleName.toLowerCase(),
-          roleName,
-          mode: selectedMode,
-          gameId,
-          gmUserId,
-          actorUserId: resolveEffectiveActorId(gameId),
-          isGameMaster: isGameMaster(),
-          claimSectionRevealed: claimSectionRevealed || Boolean(getUrlSessionCode()),
-        },
-      })
-    );
+    syncClaimCharactersVisibility(roleName, specs);
   }
 
   function setMode(
@@ -1042,6 +1168,7 @@ export function createGameSessionController(): GameSessionController {
     claimSectionRevealed = Boolean(getUrlSessionCode());
     claimedPCs = [];
     activeNPCs = [];
+    resetSessionState();
     syncRosterWithSource([]);
     if (options?.syncUrl !== false) {
       setUrlGameParam(null);
@@ -1061,23 +1188,23 @@ export function createGameSessionController(): GameSessionController {
 
   function notifySessionState(payload: Record<string, unknown>): void {
     const activeActorId = resolveEffectiveActorId(gameId);
-    window.dispatchEvent(
-      new CustomEvent("rpg:session-state", {
-        detail: {
-          ...payload,
-          role: getCurrentRoleName().toLowerCase(),
-          mode: selectedMode,
-          gameId,
-          actorUserId: activeActorId,
-          specs: latestSpecs,
-          // Honor an explicit roster payload when provided (e.g. a state_sync
-          // from another client). Falling back to the local arrays keeps the
-          // local-edit call sites unchanged.
-          claimed_pcs: payload.claimed_pcs ?? claimedPCs,
-          active_npcs: payload.active_npcs ?? activeNPCs,
-        },
-      })
-    );
+    const roleName = getCurrentRoleName();
+    applySessionState({
+      ...payload,
+      role: roleName.toLowerCase(),
+      roleName,
+      mode: selectedMode,
+      gameId,
+      actorUserId: activeActorId,
+      specs: latestSpecs,
+      // Honor an explicit roster payload when provided (e.g. a state_sync
+      // from another client). Falling back to the local arrays keeps the
+      // local-edit call sites unchanged.
+      claimed_pcs:
+        (payload.claimed_pcs as RosterCharacterSelection[] | undefined) ?? claimedPCs,
+      active_npcs:
+        (payload.active_npcs as RosterCharacterSelection[] | undefined) ?? activeNPCs,
+    });
   }
 
   function bindEvents(): void {
@@ -1143,6 +1270,8 @@ export function createGameSessionController(): GameSessionController {
 
     tabPc?.addEventListener("click", () => setActiveTab("pc"));
     tabNpc?.addEventListener("click", () => setActiveTab("npc"));
+    tabPc?.addEventListener("keydown", handleTabKeydown);
+    tabNpc?.addEventListener("keydown", handleTabKeydown);
 
     pcAddBtn?.addEventListener("click", () => {
       if (!pcSelect || !pcSelect.value) return;
@@ -1189,6 +1318,7 @@ export function createGameSessionController(): GameSessionController {
         claimed_pcs: claimedPCs,
         active_npcs: activeNPCs,
       });
+      emitInitiativeRoll({ id: chosen.id, name: chosen.name, claimedBy: ownerTag });
       void persistRosterToBackend();
     });
 
@@ -1212,39 +1342,19 @@ export function createGameSessionController(): GameSessionController {
         claimed_pcs: claimedPCs,
         active_npcs: activeNPCs,
       });
+      emitInitiativeRoll({ id: chosen.id, name: chosen.name });
       void persistRosterToBackend();
     });
 
-    window.addEventListener("rpg:session-state", ((
-      e: CustomEvent<{
-        specs?: readonly CombatantSpec[];
-        state?: {
-          claimed_pcs?: unknown;
-          active_npcs?: unknown;
-        };
-        claimed_pcs?: unknown;
-        active_npcs?: unknown;
-        availablePlayerCharacters?: CharacterEntry[];
-        claimedPlayerCharacters?: CharacterEntry[];
-        availableNonPlayerCharacters?: CharacterEntry[];
-        activeNonPlayerCharacters?: CharacterEntry[];
-      }>
-    ) => {
-      const detail = e.detail ?? {};
-      const incomingPcs = detail.claimed_pcs ?? detail.state?.claimed_pcs;
-      const incomingNpcs = detail.active_npcs ?? detail.state?.active_npcs;
+    // Subscribe to the central session store instead of the legacy
+    // `rpg:session-state` window event: every normalized snapshot update now
+    // flows through one dispatcher (see sessionStore.ts).
+    subscribeSessionState((snapshot) => {
+      const incomingPcs = snapshot.claimed_pcs;
+      const incomingNpcs = snapshot.active_npcs;
 
       if (Array.isArray(incomingPcs)) {
         const sanitizedPcs = sanitizeEntries(incomingPcs, { ignoreRemovedIds: true });
-        for (const pc of sanitizedPcs) {
-          removedCombatantIds.delete(pc.id);
-        }
-        claimedPCs = sanitizedPcs;
-        hasExplicitRosterState = true;
-      } else if (Array.isArray(detail.claimedPlayerCharacters)) {
-        const sanitizedPcs = sanitizeEntries(detail.claimedPlayerCharacters, {
-          ignoreRemovedIds: true,
-        });
         for (const pc of sanitizedPcs) {
           removedCombatantIds.delete(pc.id);
         }
@@ -1259,26 +1369,30 @@ export function createGameSessionController(): GameSessionController {
         }
         activeNPCs = sanitizedNpcs;
         hasExplicitRosterState = true;
-      } else if (Array.isArray(detail.activeNonPlayerCharacters)) {
-        const sanitizedNpcs = sanitizeEntries(detail.activeNonPlayerCharacters, {
-          ignoreRemovedIds: true,
-        });
-        for (const npc of sanitizedNpcs) {
-          removedCombatantIds.delete(npc.id);
-        }
-        activeNPCs = sanitizedNpcs;
-        hasExplicitRosterState = true;
       }
 
-      if (Array.isArray(detail.specs) && detail.specs.length > 0) {
+      if (Array.isArray(snapshot.specs) && snapshot.specs.length > 0) {
         const claimedIdToOwner = new Map(
           claimedPCs.map((pc) => [pc.id, pc.claimedBy ?? null])
         );
         const activeNpcIdSet = new Set(activeNPCs.map((npc) => npc.id));
 
-        latestSpecs = detail.specs.map((spec) => {
+        latestSpecs = snapshot.specs.map((spec) => {
           if (removedCombatantIds.has(spec.id)) {
             return { ...spec, owner_user_id: null };
+          }
+          if (claimedIdToOwner.has(spec.id)) {
+            return {
+              ...spec,
+              role: "player",
+              owner_user_id: claimedIdToOwner.get(spec.id) ?? null,
+            };
+          }
+          if (activeNpcIdSet.has(spec.id)) {
+            return {
+              ...spec,
+              role: isNpcOrMonsterRole(spec.role) ? spec.role : "monster",
+            };
           }
           if (isNpcOrMonsterRole(spec.role)) {
             if (hasExplicitRosterState && !activeNpcIdSet.has(spec.id)) {
@@ -1303,6 +1417,19 @@ export function createGameSessionController(): GameSessionController {
           if (removedCombatantIds.has(spec.id)) {
             return { ...spec, owner_user_id: null };
           }
+          if (claimedIdToOwner.has(spec.id)) {
+            return {
+              ...spec,
+              role: "player",
+              owner_user_id: claimedIdToOwner.get(spec.id) ?? null,
+            };
+          }
+          if (activeNpcIdSet.has(spec.id)) {
+            return {
+              ...spec,
+              role: isNpcOrMonsterRole(spec.role) ? spec.role : "monster",
+            };
+          }
           if (isNpcOrMonsterRole(spec.role)) {
             return !activeNpcIdSet.has(spec.id) ? { ...spec, owner_user_id: null } : spec;
           }
@@ -1313,18 +1440,11 @@ export function createGameSessionController(): GameSessionController {
         });
       }
 
-      if (Array.isArray(detail.availablePlayerCharacters)) {
-        availablePCs = detail.availablePlayerCharacters;
-      }
-      if (Array.isArray(detail.availableNonPlayerCharacters)) {
-        availableNPCs = detail.availableNonPlayerCharacters;
-      }
-
       lastRosterSourceKey = "";
       syncRosterWithSource(latestSpecs);
       renderClaimCharactersPanel();
       syncTopSectionsUI({ specs: latestSpecs });
-    }) as EventListener);
+    });
 
     window.addEventListener("popstate", () => {
       const code = getUrlSessionCode();
@@ -1366,6 +1486,8 @@ export function createGameSessionController(): GameSessionController {
       specs: latestSpecs,
       claimed_pcs: claimedPCs.filter((pc) => !removedCombatantIds.has(pc.id)),
       active_npcs: activeNPCs.filter((npc) => !removedCombatantIds.has(npc.id)),
+      encounterId: getSessionState().encounter_id,
+      encounterName: getSessionState().encounter_name,
     }),
     getMode: () => selectedMode,
     setMode,

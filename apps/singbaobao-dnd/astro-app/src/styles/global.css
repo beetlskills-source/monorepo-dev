@@ -276,62 +276,26 @@ button.small-btn {
   margin: 0;
 }
 
-.claim-rows-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.claim-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-}
-
-.claim-stat-strip {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  font-size: 0.84rem;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.3rem 0.55rem;
-}
-
-.claim-actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.7rem;
-}
-
-.join-status {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--accent);
-  min-height: 1.2em;
-}
-
-/* Main two-column workspace: Left = Turn + Combat/Log tabs, Right = Story */
+/* Main two-column workspace: Left = Take Turn, Right = Old Sage narration.
+   `stretch` makes both cards share the same row height. */
 .workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .left-column {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  min-height: 0;
+}
+
+/* Let the Take Turn card fill the column so it matches the narration card. */
+.left-column > .card {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .section-heading {
@@ -379,17 +343,61 @@ button.small-btn {
   color: #fee2e2;
 }
 
-.next-turn-banner {
-  background: var(--surface-2);
-  border-left: 4px solid var(--accent);
-  border-radius: 7px;
-  padding: 0.55rem 0.75rem;
-  margin-bottom: 0.8rem;
-  font-size: 0.92rem;
+/* Unified turn status banner (single box in the "Take Turn" card). These styles
+   are global because the banner's children are created dynamically by
+   combatSession.ts and therefore carry no Astro scoping attribute. */
+.turn-banner-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
-.next-turn-banner.monster-turn {
-  border-left-color: var(--warning);
+.turn-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.turn-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.turn-control-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.turn-control-you {
+  background: rgba(20, 83, 45, 0.55);
+  border-color: rgba(74, 222, 128, 0.7);
+  color: #bbf7d0;
+}
+
+.turn-control-host {
+  background: rgba(124, 45, 18, 0.5);
+  border-color: rgba(251, 146, 60, 0.7);
+  color: #fed7aa;
+}
+
+.turn-control-other {
+  background: rgba(51, 65, 85, 0.6);
+  border-color: rgba(148, 163, 184, 0.5);
+  color: #e2e8f0;
+}
+
+.turn-banner-meta {
+  font-size: 0.82rem;
+  opacity: 0.85;
 }
 
 .turn-selectors {
@@ -441,7 +449,7 @@ button.small-btn {
   min-height: 3.2rem;
 }
 
-/* Tabs for Vital Statistics vs Full Log */
+/* Tabs for player stats, NPC stats, and the full log */
 .tab-bar {
   display: flex;
   gap: 0.4rem;

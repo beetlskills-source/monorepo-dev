@@ -2,7 +2,6 @@
 import Layout from "../layouts/Layout.astro";
 import TopSessionHeader from "../components/TopSessionHeader.astro";
 import TakeTurnCard from "../components/TakeTurnCard.astro";
-import CombatTabsCard from "../components/CombatTabsCard.astro";
 import StoryPanel from "../components/StoryPanel.astro";
 import { getScenarios } from "../data/scenarios";
 
@@ -13,90 +12,63 @@ const scenarios = getScenarios();
   <div class="app-shell">
     <TopSessionHeader scenarios={scenarios} />
 
-    <section
-      id="claim-characters-section"
-      class="claim-characters-section is-hidden"
-      aria-label="Claim Characters"
-      data-role="none"
-    >
-      <div class="claim-panel-header">
-        <h2 class="claim-panel-title">Claim Characters</h2>
-        <div class="claim-tabs" role="tablist" aria-label="Character Categories">
-          <button
-            id="tab-pc"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            aria-controls="panel-pc"
-            class="claim-tab is-active"
-            data-tab="pc"
-          >
-            Player Characters
-          </button>
-          <button
-            id="tab-npc"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="panel-npc"
-            class="claim-tab"
-            data-tab="npc"
-          >
-            Non-Player Characters (controlled by Game Master)
-          </button>
-        </div>
-      </div>
-
-      <div
-        id="panel-pc"
-        role="tabpanel"
-        aria-labelledby="tab-pc"
-        class="claim-tabpanel"
-        data-tabpanel="pc"
+    <div id="compact-layout-bar" class="compact-layout-bar is-hidden">
+      <button
+        id="full-log-btn"
+        type="button"
+        class="compact-bar-btn"
+        aria-haspopup="dialog"
+        aria-controls="full-log-modal"
+        title="Open the full encounter log"
       >
-        <div
-          id="pc-claimed-list"
-          class="claimed-characters-list"
-          aria-label="Claimed Player Characters"
-        ></div>
-        <div id="pc-picker-controls" class="claim-picker-controls">
-          <label for="pc-select" class="claim-picker-label">Select a Player Character</label>
-          <select id="pc-select" class="claim-select">
-            <option value="">-- Choose a Player Character --</option>
-          </select>
-          <button id="pc-add-btn" type="button" class="claim-add-btn">Claim Character</button>
-        </div>
-      </div>
-
+        Full Log
+      </button>
       <div
-        id="panel-npc"
-        role="tabpanel"
-        aria-labelledby="tab-npc"
-        class="claim-tabpanel is-hidden"
-        data-tabpanel="npc"
+        id="party-hp-strip"
+        class="party-hp-strip"
+        aria-label="Selected character health"
+        aria-live="polite"
+      ></div>
+      <button
+        id="toggle-top-sections"
+        type="button"
+        class="compact-toggle-btn"
+        aria-expanded="true"
+        aria-controls="claim-characters-section"
+        title="Collapse the header and character panels to give the turn / narration cards more room"
       >
-        <div
-          id="npc-claimed-list"
-          class="claimed-characters-list"
-          aria-label="Active Non-Player Characters"
-        ></div>
-        <div id="npc-picker-controls" class="claim-picker-controls">
-          <label for="npc-select" class="claim-picker-label">Select a Non-Player Character</label>
-          <select id="npc-select" class="claim-select">
-            <option value="">-- Choose a Non-Player Character --</option>
-          </select>
-          <button id="npc-add-btn" type="button" class="claim-add-btn">Add NPC</button>
-        </div>
-      </div>
-    </section>
+        <span class="compact-toggle-icon" aria-hidden="true">▴</span>
+        <span class="compact-toggle-label">Collapse panels</span>
+      </button>
+    </div>
 
     <div id="workspace-grid" class="workspace-grid is-hidden">
       <div class="left-column">
         <TakeTurnCard />
-        <CombatTabsCard />
       </div>
 
       <StoryPanel />
+    </div>
+
+    <div
+      id="full-log-modal"
+      class="full-log-backdrop is-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Full encounter log"
+    >
+      <div class="full-log-card">
+        <button
+          id="full-log-close"
+          type="button"
+          class="full-log-close"
+          aria-label="Close full log"
+        >
+          ×
+        </button>
+        <h2 class="full-log-title">Full Log</h2>
+        <ul id="events-log" class="clean-list events-log" aria-label="Encounter event log"></ul>
+      </div>
     </div>
   </div>
 
@@ -105,9 +77,160 @@ const scenarios = getScenarios();
       display: none !important;
     }
 
+    /* Horizontal control bar below the claim section: Full Log on the far
+       left, the collapsed-only party pills in the middle, and the panel
+       toggle on the far right. */
+    .compact-layout-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem 0.75rem;
+      margin: -0.55rem 0 0.6rem;
+      touch-action: pan-y;
+    }
+
+    .compact-bar-btn,
+    .compact-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.8);
+      color: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .compact-bar-btn:hover,
+    .compact-bar-btn:focus-visible,
+    .compact-toggle-btn:hover,
+    .compact-toggle-btn:focus-visible {
+      border-color: rgba(96, 165, 250, 0.9);
+      outline: none;
+    }
+
+    .compact-toggle-icon {
+      font-size: 0.75rem;
+    }
+
+    .party-hp-strip {
+      display: none;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: flex-start;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: 1.6rem;
+    }
+
+    .party-hp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.16rem 0.5rem 0.16rem 0.22rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.7);
+      color: inherit;
+      font-size: 0.78rem;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .party-hp-chip:hover,
+    .party-hp-chip:focus-visible {
+      border-color: rgba(96, 165, 250, 0.9);
+      outline: none;
+    }
+
+    .party-hp-chip.is-enemy {
+      border-color: rgba(251, 146, 60, 0.6);
+    }
+
+    .party-hp-chip-name {
+      font-weight: 600;
+    }
+
+    .party-hp-chip-icon {
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 50%;
+      object-fit: cover;
+      flex: 0 0 auto;
+    }
+
+    .party-hp-chip-hp {
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    .party-hp-chip-hp.is-critical {
+      color: #f87171;
+      opacity: 1;
+    }
+
+    .party-hp-empty {
+      font-size: 0.78rem;
+      opacity: 0.6;
+    }
+
+    /* Mobile: when pills wrap onto a second row, keep rows left-aligned with a
+       consistent gap and no vertical offset/overlap. */
+    @media (max-width: 640px) {
+      .claimed-characters-list,
+      .party-hp-strip {
+        justify-content: flex-start;
+        align-items: center;
+        align-content: flex-start;
+      }
+
+      .compact-layout-bar {
+        align-items: center;
+        align-content: center;
+      }
+    }
+
+    .app-shell.panels-collapsed .compact-layout-bar {
+      justify-content: space-between;
+      margin-top: 0.25rem;
+    }
+
+    .app-shell.panels-collapsed .party-hp-strip {
+      display: flex;
+    }
+
+    /* Collapsed state: hide the header detail + claim panel body while keeping
+       the compact bar (and its party HP strip) visible. CSS-only so no DOM is
+       unmounted and WebSocket/sessionStore subscriptions stay intact. */
+    .app-shell.panels-collapsed .top-header .header-intro > p,
+    .app-shell.panels-collapsed .top-header .header-intro > .meta-row,
+    .app-shell.panels-collapsed .top-header .header-intro > .session-lines-row,
+    .app-shell.panels-collapsed .top-header .header-intro > #top-session-message {
+      display: none;
+    }
+
+    .app-shell.panels-collapsed #claim-characters-section {
+      display: none;
+    }
+
+    .app-shell.panels-collapsed .top-header {
+      padding-top: 0.6rem;
+      padding-bottom: 0.6rem;
+    }
+
+    /* Lower sub-section of the top card: full-width so it always stacks below
+       the header intro instead of sitting beside it in the flex row. */
     .claim-characters-section {
-      margin: 1rem 0;
-      padding: 1rem 1.25rem;
+      flex-basis: 100%;
+      width: 100%;
+      margin: 0.85rem 0 0;
+      padding: 0.9rem 1.1rem;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.3);
       background: rgba(15, 23, 42, 0.65);
@@ -117,17 +240,11 @@ const scenarios = getScenarios();
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 0.75rem;
       margin-bottom: 1rem;
       border-bottom: 1px solid rgba(148, 163, 184, 0.2);
       padding-bottom: 0.75rem;
-    }
-
-    .claim-panel-title {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 600;
     }
 
     .claim-tabs {
@@ -152,9 +269,17 @@ const scenarios = getScenarios();
       font-weight: 600;
     }
 
+    .claim-tab:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .claimed-characters-list {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      align-content: flex-start;
+      justify-content: flex-start;
       gap: 0.5rem;
       margin-bottom: 0.85rem;
     }
@@ -168,6 +293,34 @@ const scenarios = getScenarios();
       border: 1px solid rgba(148, 163, 184, 0.35);
       background: rgba(30, 41, 59, 0.8);
       font-size: 0.875rem;
+    }
+
+    .claimed-character-chip-icon {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: top center;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      cursor: pointer;
+    }
+
+    .claimed-character-chip-icon:hover,
+    .claimed-character-chip-icon:focus-visible {
+      border-color: rgba(96, 165, 250, 0.95);
+      outline: none;
+    }
+
+    .claimed-character-name {
+      font-weight: 600;
+    }
+
+    .claimed-character-hp {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
     }
 
     .claimed-character-owner {
@@ -187,7 +340,14 @@ const scenarios = getScenarios();
 
     .claim-picker-controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    /* Select and its "Add" button share one row so the button sits inline to
+       the right of the dropdown instead of on a separate row. */
+    .claim-picker-row {
+      display: flex;
       align-items: center;
       gap: 0.5rem;
     }
@@ -198,6 +358,9 @@ const scenarios = getScenarios();
     }
 
     .claim-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 340px;
       padding: 0.4rem 0.65rem;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.4);
@@ -206,24 +369,14 @@ const scenarios = getScenarios();
       font-size: 0.875rem;
     }
 
-    .npc-player-label {
-      display: inline-block;
-      padding: 0.35rem 0.65rem;
+    .npc-gm-note {
+      margin: 0 0 0.75rem;
+      padding: 0.45rem 0.65rem;
       border-radius: 6px;
       background: rgba(30, 41, 59, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.25);
       font-size: 0.875rem;
-      font-weight: 500;
-    }
-
-    .claim-add-btn {
-      padding: 0.4rem 0.8rem;
-      border-radius: 6px;
-      border: 1px solid rgba(96, 165, 250, 0.7);
-      background: rgba(37, 99, 235, 0.3);
-      color: inherit;
-      font-size: 0.875rem;
-      cursor: pointer;
+      opacity: 0.85;
     }
 
     .claim-empty-note {
@@ -231,10 +384,74 @@ const scenarios = getScenarios();
       font-size: 0.875rem;
       opacity: 0.75;
     }
+
+    /* Full Log modal (replaces the former bottom-left stats/log card). */
+    .full-log-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .full-log-card {
+      position: relative;
+      width: min(560px, 100%);
+      max-height: min(80vh, 640px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .full-log-close {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      width: 2rem;
+      height: 2rem;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .full-log-title {
+      margin: 0;
+      font-size: 1.15rem;
+      padding-right: 2rem;
+    }
+
+    .full-log-card .events-log {
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+
+    .events-log li {
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.65);
+      border-left: 3px solid rgba(96, 165, 250, 0.6);
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
   </style>
 
   <script>
     import { initGameApp, getGameSessionController } from "../scripts/gameSession";
+    import { getCombatantSpriteUrl } from "../scripts/combatantSprites";
+    import { getSessionState } from "../scripts/sessionStore";
 
     initGameApp();
 
@@ -244,116 +461,209 @@ const scenarios = getScenarios();
       role?: string;
       owner_user_id?: string | null;
       claimedBy?: string;
-    };
-
-    type RosterEventDetail = {
-      specs?: RosterCombatant[];
-      claimed_pcs?: RosterCombatant[];
-      active_npcs?: RosterCombatant[];
+      max_hp?: number;
+      current_hp?: number;
     };
 
     const sessionController = getGameSessionController();
-    const tabPc = document.getElementById("tab-pc") as HTMLButtonElement | null;
-    const tabNpc = document.getElementById("tab-npc") as HTMLButtonElement | null;
-    const panelPc = document.getElementById("panel-pc") as HTMLElement | null;
-    const panelNpc = document.getElementById("panel-npc") as HTMLElement | null;
 
-    let activeClaimTab: "pc" | "npc" = "pc";
+    // ---- Compact layout: collapsible top/second panels + slim party HP strip ----
+    const compactBar = document.getElementById("compact-layout-bar");
+    const collapseToggleBtn = document.getElementById(
+      "toggle-top-sections"
+    ) as HTMLButtonElement | null;
+    const collapseIcon = collapseToggleBtn?.querySelector(
+      ".compact-toggle-icon"
+    ) as HTMLElement | null;
+    const collapseLabel = collapseToggleBtn?.querySelector(
+      ".compact-toggle-label"
+    ) as HTMLElement | null;
+    const partyStrip = document.getElementById("party-hp-strip");
+    const appShell = document.querySelector(".app-shell");
+    const COLLAPSE_STORAGE_KEY = "dnd_panels_collapsed";
 
-    function syncClaimTabs() {
-      const isPc = activeClaimTab === "pc";
-      if (tabPc) {
-        tabPc.classList.toggle("is-active", isPc);
-        tabPc.setAttribute("aria-selected", String(isPc));
-      }
-      if (tabNpc) {
-        tabNpc.classList.toggle("is-active", !isPc);
-        tabNpc.setAttribute("aria-selected", String(!isPc));
-      }
-      if (panelPc) {
-        panelPc.classList.toggle("is-hidden", !isPc);
-        panelPc.hidden = !isPc;
-      }
-      if (panelNpc) {
-        panelNpc.classList.toggle("is-hidden", isPc);
-        panelNpc.hidden = isPc;
+    function isEnemyRoleLabel(role: string | undefined): boolean {
+      const normalized = (role ?? "player").trim().toLowerCase();
+      return normalized === "monster" || normalized === "npc" || normalized === "enemy";
+    }
+
+    function applyCollapsedState(collapsed: boolean) {
+      appShell?.classList.toggle("panels-collapsed", collapsed);
+      collapseToggleBtn?.setAttribute("aria-expanded", String(!collapsed));
+      // Expanded: the chevron points up (clicking pulls the panels closed).
+      // Collapsed: it points down (clicking expands them again).
+      if (collapseIcon) collapseIcon.textContent = collapsed ? "▾" : "▴";
+      if (collapseLabel) {
+        collapseLabel.textContent = collapsed ? "Expand panel" : "Collapse panel";
       }
     }
 
-    function syncOwnedChipLabels(detail?: RosterEventDetail) {
+    function setCollapsed(collapsed: boolean, persist = true) {
+      applyCollapsedState(collapsed);
+      if (persist) {
+        try {
+          localStorage.setItem(COLLAPSE_STORAGE_KEY, collapsed ? "1" : "0");
+        } catch {
+          // localStorage may be unavailable; collapsing still works this session.
+        }
+      }
+    }
+
+    function renderPartyHpStrip() {
+      if (!partyStrip) return;
       const snap = sessionController.getSnapshot() as {
         specs?: RosterCombatant[];
-        claimed_pcs?: RosterCombatant[];
-        actorUserId?: string;
+        gameId?: string;
       };
-      const actorId = snap?.actorUserId ?? "";
-      const specsList =
-        Array.isArray(detail?.specs) && detail.specs.length > 0
-          ? detail.specs
-          : Array.isArray(snap?.specs)
-            ? snap.specs
-            : [];
-      const claimedList =
-        Array.isArray(detail?.claimed_pcs) && detail.claimed_pcs.length > 0
-          ? detail.claimed_pcs
-          : Array.isArray(snap?.claimed_pcs)
-            ? snap.claimed_pcs
-            : [];
-
-      const pcChips = document.querySelectorAll<HTMLElement>(
-        "#pc-claimed-list .claimed-character-chip"
+      const sessionState = getSessionState();
+      const liveStates = sessionState.states;
+      const byId = new Map(liveStates.map((s) => [s.id, s]));
+      const specsList = Array.isArray(snap?.specs) ? snap.specs : [];
+      const selected = specsList.filter((c) =>
+        sessionController.isCombatantSelected({
+          id: c.id ?? "",
+          role: c.role,
+          owner_user_id: c.owner_user_id,
+        })
       );
-      pcChips.forEach((chip) => {
-        const ownerEl = chip.querySelector<HTMLElement>(".claimed-character-owner");
-        if (!ownerEl) return;
-        const rawText = chip.firstChild?.textContent?.trim() ?? "";
-        const matchedSpec = specsList.find(
-          (s) => (s.name ?? "").trim().toLowerCase() === rawText.toLowerCase()
-        );
-        const matchedClaim = claimedList.find(
-          (c) =>
-            (matchedSpec?.id && c.id === matchedSpec.id) ||
-            (c.name ?? "").trim().toLowerCase() === rawText.toLowerCase()
-        );
 
-        const ownerId = matchedSpec?.owner_user_id ?? matchedClaim?.claimedBy ?? "";
-        const isMine =
-          (actorId && ownerId === actorId) ||
-          (!actorId && (ownerId === "Player" || ownerId === "Host"));
-
-        if (isMine) {
-          ownerEl.textContent = "(You)";
-        } else if (ownerId) {
-          ownerEl.textContent = "(Claimed)";
+      partyStrip.innerHTML = "";
+      if (selected.length === 0) {
+        if (snap?.gameId) {
+          const empty = document.createElement("span");
+          empty.className = "party-hp-empty";
+          empty.textContent = "No active characters yet.";
+          partyStrip.appendChild(empty);
         }
-      });
+        return;
+      }
+
+      for (const spec of selected) {
+        const id = spec.id ?? "";
+        const live = byId.get(id);
+        const maxHp = live?.max_hp ?? spec.max_hp ?? 0;
+        const currentHp = live?.current_hp ?? spec.current_hp ?? maxHp;
+
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "party-hp-chip";
+        chip.dataset.combatantId = id;
+        chip.setAttribute("aria-label", `View details for ${spec.name ?? "character"}`);
+        const isClaimedPc = sessionState.claimed_pcs.some((pc) => pc.id === id);
+        const isActiveNpc = sessionState.active_npcs.some((npc) => npc.id === id);
+        const isEnemy = isClaimedPc
+          ? false
+          : isActiveNpc || isEnemyRoleLabel(spec.role);
+        if (isEnemy) chip.classList.add("is-enemy");
+
+        const icon = document.createElement("img");
+        icon.className = "party-hp-chip-icon";
+        icon.src = getCombatantSpriteUrl(
+          spec.name,
+          isEnemy
+            ? isEnemyRoleLabel(spec.role)
+              ? spec.role
+              : "monster"
+            : "player"
+        );
+        icon.alt = "";
+        icon.dataset.combatantId = id;
+        chip.appendChild(icon);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "party-hp-chip-name";
+        nameSpan.textContent = spec.name ?? "Unknown";
+        chip.appendChild(nameSpan);
+
+        if (maxHp > 0) {
+          const hpSpan = document.createElement("span");
+          hpSpan.className = "party-hp-chip-hp";
+          if (currentHp <= Math.max(1, Math.floor(maxHp * 0.25))) {
+            hpSpan.classList.add("is-critical");
+          }
+          hpSpan.textContent = `${Math.max(0, currentHp)}/${maxHp}`;
+          chip.appendChild(hpSpan);
+        }
+
+        partyStrip.appendChild(chip);
+      }
     }
 
-    tabPc?.addEventListener("click", () => {
-      activeClaimTab = "pc";
-      syncClaimTabs();
-      syncOwnedChipLabels();
+    collapseToggleBtn?.addEventListener("click", () => {
+      setCollapsed(!appShell?.classList.contains("panels-collapsed"));
     });
 
-    tabNpc?.addEventListener("click", () => {
-      activeClaimTab = "npc";
-      syncClaimTabs();
-      syncOwnedChipLabels();
+    // ---- Full Log modal (opened from the far-left button on the compact bar) ----
+    const fullLogBtn = document.getElementById("full-log-btn");
+    const fullLogModal = document.getElementById("full-log-modal");
+    const fullLogClose = document.getElementById("full-log-close");
+
+    function setFullLogOpen(open: boolean) {
+      fullLogModal?.classList.toggle("is-hidden", !open);
+    }
+
+    fullLogBtn?.addEventListener("click", () => setFullLogOpen(true));
+    fullLogClose?.addEventListener("click", () => setFullLogOpen(false));
+    fullLogModal?.addEventListener("click", (event) => {
+      if (event.target === fullLogModal) setFullLogOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !fullLogModal?.classList.contains("is-hidden")) {
+        setFullLogOpen(false);
+      }
     });
 
-    window.addEventListener("rpg:roster-updated", (event: Event) => {
-      const custom = event as CustomEvent<RosterEventDetail>;
-      syncClaimTabs();
-      syncOwnedChipLabels(custom.detail);
-    });
+    // Initial load with no active session defaults to the expanded "Game
+    // Master" view so the adventure selector is usable immediately; a persisted
+    // "collapsed" preference is only honored once a session actually exists.
+    try {
+      const snap = sessionController.getSnapshot() as { gameId?: string };
+      if (snap?.gameId && localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1") {
+        applyCollapsedState(true);
+      }
+    } catch {
+      // Ignore storage read failures.
+    }
 
-    window.addEventListener("rpg:session-state", (event: Event) => {
-      const custom = event as CustomEvent<RosterEventDetail>;
-      syncClaimTabs();
-      syncOwnedChipLabels(custom.detail);
-    });
+    // Mobile affordance: swipe up on the bar to collapse, swipe down to expand.
+    let collapseTouchStartY: number | null = null;
+    compactBar?.addEventListener(
+      "touchstart",
+      (event) => {
+        collapseTouchStartY = event.touches[0]?.clientY ?? null;
+      },
+      { passive: true }
+    );
+    compactBar?.addEventListener(
+      "touchend",
+      (event) => {
+        if (collapseTouchStartY === null) return;
+        const endY = event.changedTouches[0]?.clientY ?? collapseTouchStartY;
+        const delta = endY - collapseTouchStartY;
+        collapseTouchStartY = null;
+        if (Math.abs(delta) < 30) return;
+        setCollapsed(delta < 0);
+      },
+      { passive: true }
+    );
 
-    syncClaimTabs();
-    syncOwnedChipLabels();
+    window.addEventListener("rpg:session-state", renderPartyHpStrip);
+    window.addEventListener("rpg:roster-updated", renderPartyHpStrip);
+    renderPartyHpStrip();
+
+    // The Full Log button and the Expand/Collapse bar are only meaningful once a
+    // game exists, so keep the whole compact bar hidden until the Host creates a
+    // game or a Player joins with a Game ID.
+    function syncCompactBarVisibility() {
+      if (!compactBar) return;
+      const snap = sessionController.getSnapshot() as { gameId?: string };
+      compactBar.classList.toggle("is-hidden", !snap?.gameId);
+    }
+    window.addEventListener("rpg:session-state", syncCompactBarVisibility);
+    syncCompactBarVisibility();
+
+    // Role selection (Game Master / Player) asks us to expand so the mode's
+    // controls are visible immediately, without a separate Expand Panels click.
+    window.addEventListener("rpg:expand-panels", () => setCollapsed(false));
   </script>
 </Layout>

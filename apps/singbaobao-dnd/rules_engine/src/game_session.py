@@ -5,6 +5,11 @@ from js import Object, WebSocketPair
 from workers import DurableObject, Response
 
 
+# Combatant roles that belong to the Game Master's (non-player) side. Scenarios
+# use "monster", but "npc"/"enemy" variants are treated identically.
+ENEMY_ROLES = ("monster", "npc", "enemy")
+
+
 def _new_actor_id() -> str:
     return uuid.uuid4().hex[:10]
 
@@ -49,6 +54,24 @@ def _coerce_should_broadcast(broadcast) -> bool:
     if hasattr(broadcast, "to_py") or isinstance(broadcast, dict):
         return True
     return bool(broadcast)
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def last_action_meta(
+    action_type: str,
+    actor_user_id: str | None = None,
+    summary: str | None = None,
+) -> dict:
+    """Describe the most recent state-mutating action for all clients."""
+    return {
+        "type": action_type,
+        "actorUserId": actor_user_id or "",
+        "summary": summary or "",
+        "at": _now_ms(),
+    }
 
 
 class GameSession(DurableObject):
@@ -159,13 +182,21 @@ class GameSession(DurableObject):
             cid = str(entry.get("id") or "")
             role = str(entry.get("role") or "player").lower()
 
-            if role in ("monster", "npc"):
-                if cid in active_npc_ids:
-                    entry["owner_user_id"] = (
-                        entry.get("owner_user_id") or state.get("gm_user_id") or "gm"
-                    )
-                else:
-                    entry["owner_user_id"] = None
+            if cid in claimed_by_id:
+                entry["role"] = "player"
+                owner = claimed_by_id[cid]
+                entry["owner_user_id"] = owner
+                entry["controllers"] = [owner] if owner else []
+            elif cid in active_npc_ids:
+                if role not in ENEMY_ROLES:
+                    entry["role"] = "monster"
+                entry["owner_user_id"] = (
+                    entry.get("owner_user_id") or state.get("gm_user_id") or "gm"
+                )
+                entry["controllers"] = []
+            elif role in ENEMY_ROLES:
+                entry["owner_user_id"] = None
+                entry["controllers"] = []
             else:
                 owner = claimed_by_id.get(cid)
                 entry["owner_user_id"] = owner
@@ -202,7 +233,11 @@ class GameSession(DurableObject):
         state["combatants"] = updated_combatants
         state["claimed_pcs"] = pc_list
         state["active_npcs"] = npc_list
-        state.pop("invite_code", None)
+        state["last_action"] = last_action_meta(
+            "roster",
+            actor_id,
+            f"{len(pc_list)} PC(s) / {len(npc_list)} NPC(s)",
+        )
 
         saved_state = await self.save_state(state, None, True)
         return {
@@ -233,6 +268,7 @@ class GameSession(DurableObject):
 
         state["narrative_entries"] = entries
         state["narrative"] = "\n\n".join(entries)
+        state["last_action"] = last_action_meta("narrative", None, cleaned[:120])
         saved_state = await self.save_state(state, None, True)
         return {
             "ok": True,
@@ -257,7 +293,6 @@ class GameSession(DurableObject):
         self,
         state: dict | str,
         gm_user_id: str,
-        invite_code: str = "",
         game_id: str | None = None,
     ) -> dict:
         state_dict = json.loads(state) if isinstance(state, str) else dict(state)
@@ -286,8 +321,10 @@ class GameSession(DurableObject):
         if game_id and not state_dict.get("game_id"):
             state_dict["game_id"] = game_id
         state_dict["gm_user_id"] = gm_user_id
-        state_dict.pop("invite_code", None)
         state_dict["members"] = members
+        state_dict["last_action"] = last_action_meta(
+            "create", gm_user_id, game_id or ""
+        )
         return await self.save_state(state_dict, None, True)
 
     def _assign_combatant_in_state(
@@ -439,8 +476,10 @@ class GameSession(DurableObject):
             for npc in (state.get("active_npcs") or [])
             if isinstance(npc, dict) and str(npc.get("id")) not in released_set
         ]
+        state["last_action"] = last_action_meta(
+            "unclaim", actor_id, ", ".join(released_ids)
+        )
 
-        state.pop("invite_code", None)
         saved_state = await self.save_state(state, None, True)
 
         remaining_owned = [
@@ -465,7 +504,6 @@ class GameSession(DurableObject):
 
     async def join_session(
         self,
-        invite_code: str = "",
         display_name: str | None = None,
         combatant_id: str | None = None,
         user_id: str | None = None,
@@ -477,15 +515,6 @@ class GameSession(DurableObject):
                 "ok": False,
                 "status_code": 404,
                 "error": "Game session not found.",
-            }
-
-        expected_code = str(state.get("invite_code") or "").strip()
-        provided_code = str(invite_code or "").strip()
-        if expected_code and provided_code != expected_code:
-            return {
-                "ok": False,
-                "status_code": 403,
-                "error": "Invalid invite code.",
             }
 
         members = state.get("members")
@@ -544,6 +573,10 @@ class GameSession(DurableObject):
             if isinstance(updated_member, dict)
             else []
         )
+        join_summary = clean_name
+        if combatant_id:
+            join_summary = f"{clean_name} -> {combatant_id}"
+        state["last_action"] = last_action_meta("join", actor_id, join_summary)
 
         saved_state = await self.save_state(state, None, True)
         return {
@@ -564,6 +597,8 @@ class GameSession(DurableObject):
         entries = _normalize_narrative_entries(state)
         claimed_pcs = state.get("claimed_pcs") if isinstance(state.get("claimed_pcs"), list) else []
         active_npcs = state.get("active_npcs") if isinstance(state.get("active_npcs"), list) else []
+        last_action = state.get("last_action") if isinstance(state.get("last_action"), dict) else None
+        last_turn = state.get("last_turn") if isinstance(state.get("last_turn"), dict) else None
         return json.dumps({
             "type": "state_sync",
             "game_id": state.get("game_id", ""),
@@ -572,6 +607,8 @@ class GameSession(DurableObject):
             "active_npcs": active_npcs,
             "narrative": "\n\n".join(entries),
             "narrative_entries": entries,
+            "last_action": last_action,
+            "last_turn": last_turn,
         })
 
     async def fetch(self, request):
@@ -650,6 +687,33 @@ class GameSession(DurableObject):
 
         if msg_type == "sync":
             await self.broadcast_state()
+            return
+
+        if msg_type == "run_narration":
+            # Relay a resolved-turn narration cue to every connected client so
+            # the animated "Old sage" textbox appears for the whole party, not
+            # just the client that pressed Run. Pure relay: no state mutation,
+            # no storage write, so it cannot regress the roster/state flow.
+            await self.broadcast_run_narration(data)
+
+    async def broadcast_run_narration(self, data: dict) -> None:
+        narration_id = data.get("narration_id")
+        if not isinstance(narration_id, str) or not narration_id:
+            return
+        frame = json.dumps({
+            "type": "run_narration",
+            "game_id": data.get("game_id", ""),
+            "narration_id": narration_id,
+            "icon": data.get("icon", ""),
+            "badge_text": data.get("badge_text", ""),
+            "style_class": data.get("style_class", ""),
+            "sub_text": data.get("sub_text", ""),
+        })
+        for ws in self.ctx.getWebSockets():
+            try:
+                ws.send(frame)
+            except Exception:
+                pass
 
     async def webSocketClose(self, ws, code, reason, wasClean):
         try:

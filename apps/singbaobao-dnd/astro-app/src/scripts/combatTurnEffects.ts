@@ -53,14 +53,12 @@ export interface TurnAnimationController {
 }
 
 export interface AiFloaterController {
-  showForAction: (params: {
-    actorName?: string;
-    targetName?: string;
-    action?: CombatantAction;
-    events?: string[];
-    states?: CombatantState[];
-    customLabel?: string;
-    overallOutcome?: OverallOutcomeKind;
+  /** Render the floater from a precomputed cue (used for cross-client sync). */
+  showFromCue: (params: {
+    icon: string;
+    badgeText: string;
+    styleClass: string;
+    subText: string;
   }) => void;
   hideAfterMinDuration: (minMs?: number) => Promise<void>;
   hideImmediately: () => void;
@@ -86,7 +84,7 @@ const OLD_SAGE_DEFEAT_LINES = [
 
 let sageLineCursor = 0;
 
-function pickOldSageLine(overallOutcome: OverallOutcomeKind): string {
+export function pickOldSageLine(overallOutcome: OverallOutcomeKind): string {
   if (overallOutcome === "VICTORY") {
     const line = OLD_SAGE_VICTORY_LINES[sageLineCursor % OLD_SAGE_VICTORY_LINES.length];
     sageLineCursor += 1;
@@ -466,7 +464,7 @@ export function createTurnAnimationController(): TurnAnimationController {
       .combatant-defeated-flash {
         animation: combatantDropDefeat 0.65s ease-out;
       }
-      .next-turn-banner .next-turn-inner {
+      .turn-banner-inner {
         display: flex;
         align-items: center;
         gap: 0.65rem;
@@ -475,11 +473,6 @@ export function createTurnAnimationController(): TurnAnimationController {
         display: flex;
         align-items: center;
         gap: 0.6rem;
-      }
-      .claim-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
       }
       .encounter-outcome-banner {
         margin-top: 0.65rem;
@@ -949,33 +942,18 @@ export function createAiChurnFloater(): AiFloaterController {
     }
   }
 
-  function showForAction(params: {
-    actorName?: string;
-    targetName?: string;
-    action?: CombatantAction;
-    events?: string[];
-    states?: CombatantState[];
-    customLabel?: string;
-    overallOutcome?: OverallOutcomeKind;
+  function showFromCue(params: {
+    icon: string;
+    badgeText: string;
+    styleClass: string;
+    subText: string;
   }) {
     clearPendingHide();
-
-    const overall = params.overallOutcome ?? "NONE";
-    const cue = getActionVisualCue(
-      params.action,
-      params.events,
-      params.actorName,
-      params.targetName,
-      overall,
-      params.states
-    );
     el.classList.remove(...allStyleClasses);
-    el.classList.add(...cue.styleClass.split(" ").filter(Boolean));
-
-    iconEl.textContent = cue.icon;
-    titleEl.textContent = params.customLabel || cue.badgeText;
-    subEl.textContent = pickOldSageLine(overall);
-
+    el.classList.add(...params.styleClass.split(" ").filter(Boolean));
+    iconEl.textContent = params.icon;
+    titleEl.textContent = params.badgeText;
+    subEl.textContent = params.subText;
     shownAt = Date.now();
     el.classList.remove("is-hidden");
   }
@@ -1013,7 +991,7 @@ export function createAiChurnFloater(): AiFloaterController {
   }
 
   return {
-    showForAction,
+    showFromCue,
     hideAfterMinDuration,
     hideImmediately,
   };

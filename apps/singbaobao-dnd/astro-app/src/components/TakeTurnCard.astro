@@ -11,10 +11,6 @@
     <strong>Not Your Turn:</strong> Waiting for a session or active turn.
   </div>
 
-  <div id="next-turn-banner" class="next-turn-banner" aria-live="polite">
-    <strong>Next Up:</strong> Determining initiative...
-  </div>
-
   <div class="turn-selectors">
     <label class="field">
       <span>Action</span>
@@ -28,7 +24,7 @@
 
   <div class="cue-block" aria-label="Turn direction cue">
     <label id="turn-cue-label" class="field">
-      <span id="turn-cue-title" class="cue-title">Turn Cue</span>
+      <span id="turn-cue-title" class="cue-title">Enter your cue for this turn</span>
       <input
         id="turn-cue-input"
         class="cue-input cue-pc"
@@ -42,14 +38,10 @@
 
   <div class="button-row turn-actions-row" aria-label="Encounter actions">
     <button id="resolve-btn" type="button" class="primary-turn-btn" disabled>Run</button>
-    <div class="secondary-actions">
-      <button id="reset-btn" type="button" class="secondary" disabled>New Encounter</button>
-      <button id="refresh-btn" type="button" class="secondary" disabled>Refresh State</button>
-    </div>
   </div>
 
   <div class="turn-outcome-wrap">
-    <span class="turn-outcome-label">Last Turn Result</span>
+    <span class="turn-outcome-label">Run Result</span>
     <div id="turn-effect-box" class="turn-effect-box" role="status" aria-live="polite">
       No turn resolved yet.
     </div>
@@ -57,6 +49,13 @@
 </section>
 
 <style>
+  /* Fill the left column so this card matches the Old Sage card's height. */
+  #take-turn-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
   .turn-card-top {
     display: flex;
     flex-wrap: wrap;
@@ -104,20 +103,6 @@
 
   .turn-card-waiting {
     opacity: 0.97;
-  }
-
-  .next-turn-banner {
-    padding: 0.65rem 0.85rem;
-    border-radius: 8px;
-    background: var(--surface-2, rgba(30, 41, 59, 0.65));
-    border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
-    margin-bottom: 0.85rem;
-    font-size: 0.92rem;
-  }
-
-  .next-turn-banner.monster-turn {
-    border-color: rgba(251, 146, 60, 0.55);
-    background: rgba(124, 45, 18, 0.25);
   }
 
   .turn-selectors {
@@ -169,16 +154,12 @@
     font-weight: 700;
   }
 
-  .secondary-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
   .turn-outcome-wrap {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   .turn-outcome-label {
@@ -191,6 +172,8 @@
 
   .turn-effect-box {
     white-space: pre-line;
+    flex: 1 1 auto;
+    overflow-y: auto;
     padding: 0.65rem 0.8rem;
     border-radius: 8px;
     background: var(--surface-2, rgba(15, 23, 42, 0.75));

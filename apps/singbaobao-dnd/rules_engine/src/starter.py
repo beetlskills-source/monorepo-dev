@@ -1,8 +1,19 @@
-import random
+import secrets
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Protocol, runtime_checkable
+
+
+def _roll_face(sides: int) -> int:
+    """Return an unbiased integer in [1, sides] using cryptographic randomness.
+
+    `secrets.randbelow` draws from the OS CSPRNG and rejects out-of-range values
+    internally, so every face is equally likely and the sequence is not
+    predictable from earlier rolls.
+    """
+    safe_sides = max(1, int(sides))
+    return secrets.randbelow(safe_sides) + 1
 
 
 # ==============================================================================
@@ -67,7 +78,7 @@ class DiceRoller:
         modifier: int = 0,
         events: list[str] | None = None,
     ) -> int:
-        rolls = [random.randint(1, sides) for _ in range(count)]
+        rolls = [_roll_face(sides) for _ in range(count)]
         result = sum(rolls) + modifier
         if events is not None:
             events.append(f"[Dice] {count}d{sides} + {modifier} -> total={result}")
@@ -80,13 +91,13 @@ class DiceRoller:
         events: list[str] | None = None,
     ) -> RollResult:
         if mode == RollMode.NORMAL:
-            raw = [random.randint(1, 20)]
+            raw = [_roll_face(20)]
             chosen = raw[0]
         elif mode == RollMode.ADVANTAGE:
-            raw = [random.randint(1, 20), random.randint(1, 20)]
+            raw = [_roll_face(20), _roll_face(20)]
             chosen = max(raw)
         elif mode == RollMode.DISADVANTAGE:
-            raw = [random.randint(1, 20), random.randint(1, 20)]
+            raw = [_roll_face(20), _roll_face(20)]
             chosen = min(raw)
         else:
             raise ValueError(f"Unsupported RollMode: {mode}")
@@ -723,7 +734,7 @@ class CombatEncounter:
                 )
 
             if isinstance(actor, Monster):
-                target = random.choice(targets)
+                target = targets[secrets.randbelow(len(targets))]
             else:
                 safe_target_idx = (
                     target_index if 0 <= target_index < len(targets) else 0

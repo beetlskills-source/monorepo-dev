@@ -2,7 +2,7 @@ import type { EncounterScenario } from "./index";
 
 export const scenario: EncounterScenario = {
   id: "sunken-shrine",
-  title: "Sunken Shrine Guardians (Lvl 2)",
+  title: "Sunken Shrine Guardians",
   description:
     "Kael and Lyra push into a flooded temple chamber guarded by an animated stone sentinel and a swamp stalker.",
   maxRounds: 10,

@@ -1,8 +1,13 @@
-import { createCharacterDetailModal } from "./combatantModal";
-import { createClaimPanelController, type ClaimRowDraft } from "./combatClaimPanel";
+import {
+  createCharacterDetailModal,
+  createInitiativeRollModal,
+  type InitiativeRollResult,
+} from "./combatantModal";
 import {
   createAiChurnFloater,
   createTurnAnimationController,
+  getActionVisualCue,
+  pickOldSageLine,
   resolveOverallOutcome,
 } from "./combatTurnEffects";
 import {
@@ -10,6 +15,8 @@ import {
   normalizeGameCode,
   type GameSessionController,
 } from "./gameSession";
+import { rollDie } from "./dice";
+import { getSessionState } from "./sessionStore";
 import type {
   CombatantAction,
   CombatantSpec,
@@ -29,6 +36,21 @@ interface WsStateSyncMessage {
   combatants?: CombatantSpec[];
   narrative?: string;
   narrative_entries?: string[];
+  // "run_narration" relay fields (broadcast to every party client when a turn
+  // is resolved so the "Old sage" textbox animates everywhere, not just locally).
+  narration_id?: string;
+  icon?: string;
+  badge_text?: string;
+  style_class?: string;
+  sub_text?: string;
+}
+
+interface RunNarrationPayload {
+  narration_id: string;
+  icon: string;
+  badge_text: string;
+  style_class: string;
+  sub_text: string;
 }
 
 let initialized = false;
@@ -46,8 +68,6 @@ export function initCombatSession(
   const workspaceGrid = document.getElementById("workspace-grid")!;
   const takeTurnCard = document.getElementById("take-turn-card")!;
   const turnStateBadge = document.getElementById("turn-state-badge")!;
-  const nextTurnBanner = document.getElementById("next-turn-banner")!;
-  const combatantsList = document.getElementById("combatants-list")!;
   const actionSelect = document.getElementById("action-select") as HTMLSelectElement;
   const targetSelect = document.getElementById("target-select") as HTMLSelectElement;
   const turnCueTitle = document.getElementById("turn-cue-title")!;
@@ -55,23 +75,15 @@ export function initCombatSession(
   const turnEffectBox = document.getElementById("turn-effect-box")!;
   const eventsLog = document.getElementById("events-log")!;
   const resolveBtn = document.getElementById("resolve-btn") as HTMLButtonElement;
-  const resetBtn = document.getElementById("reset-btn") as HTMLButtonElement;
-  const refreshBtn = document.getElementById("refresh-btn") as HTMLButtonElement;
   const narrativeBox = document.getElementById("narrative-box")!;
   const storySyncCaption = document.getElementById("story-sync-caption")!;
 
-  const tabCombatBtn = document.getElementById("tab-combat-btn") as HTMLButtonElement;
-  const tabLogBtn = document.getElementById("tab-log-btn") as HTMLButtonElement;
-  const panelCombat = document.getElementById("panel-combat")!;
-  const panelLog = document.getElementById("panel-log")!;
-
-  const addClaimRowBtn = document.getElementById("add-claim-row-btn") as HTMLButtonElement | null;
-  const claimRowsContainer = document.getElementById("claim-rows-container");
-  const joinStatus = document.getElementById("join-status");
-
   const spriteController = createTurnAnimationController();
   const aiFloater = createAiChurnFloater();
+  // Character info modal (opens on any roster/pill sprite click) and the
+  // animated initiative roll modal shown when a character joins the roster.
   const characterModal = createCharacterDetailModal();
+  const initiativeModal = createInitiativeRollModal();
 
   let roundNumber = 1;
   let maxRounds = 10;
@@ -83,7 +95,6 @@ export function initCombatSession(
   let narrativeEntries: string[] = [];
   let isNarrating = false;
   let isBusyRequest = false;
-  let claimRows: ClaimRowDraft[] = [];
 
   let socket: WebSocket | null = null;
   let socketGameId = "";
@@ -98,15 +109,93 @@ export function initCombatSession(
     entries?: string[];
     narrative?: string;
   } | null = null;
+  // De-dupe key for the broadcast "Old sage" textbox so a retransmitted or
+  // re-rendered run_narration frame never restarts an in-flight animation.
+  let lastNarrationId = "";
+  let narratingHideTimer: number | undefined;
 
-  function setJoinStatusText(message: string) {
-    if (joinStatus) {
-      joinStatus.textContent = message;
+  // Show the animated textbox for a resolved turn, then auto-hide it. Shared by
+  // the acting client (local trigger) and every other party client (relayed
+  // run_narration frame) so they behave identically.
+  function applyNarrationFloater(payload: {
+    icon: string;
+    badgeText: string;
+    styleClass: string;
+    subText: string;
+  }) {
+    aiFloater.showFromCue(payload);
+    if (narratingHideTimer !== undefined) {
+      window.clearTimeout(narratingHideTimer);
+    }
+    narratingHideTimer = window.setTimeout(() => {
+      narratingHideTimer = undefined;
+      void aiFloater.hideAfterMinDuration(3000);
+    }, 0);
+  }
+
+  function buildRunNarrationPayload(params: {
+    narrationId: string;
+    events: string[];
+    status: string;
+    actorName?: string;
+    targetName?: string;
+    selectedAction?: CombatantAction;
+    states: CombatantState[];
+    overallOutcome: ReturnType<typeof resolveOverallOutcome>;
+  }): RunNarrationPayload {
+    const cue = getActionVisualCue(
+      params.selectedAction,
+      params.events,
+      params.actorName,
+      params.targetName,
+      params.overallOutcome,
+      params.states
+    );
+    return {
+      narration_id: params.narrationId,
+      icon: cue.icon,
+      badge_text: cue.badgeText,
+      style_class: cue.styleClass,
+      sub_text: pickOldSageLine(params.overallOutcome),
+    };
+  }
+
+  // Relay a run_narration frame to every connected party client. The socket is
+  // the existing multiplayer sync layer; if it is not open the floater still
+  // shows locally, matching the previous single-client behaviour.
+  function broadcastRunNarration(payload: RunNarrationPayload) {
+    const targetGameId = normalizeGameCode(sessionController.getGameId());
+    if (!targetGameId) return;
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      try {
+        socket.send(
+          JSON.stringify({ type: "run_narration", game_id: targetGameId, ...payload })
+        );
+      } catch {
+        // Best-effort transient broadcast; ignore send failures.
+      }
     }
   }
 
   function rollD20(): number {
-    return Math.floor(Math.random() * 20) + 1;
+    return rollDie(20);
+  }
+
+  // Any non-player combatant role. Scenarios use "monster", but NPC/enemy
+  // variants must be treated identically so enemy targeting/detection is robust.
+  function isEnemyRole(role: string | undefined): boolean {
+    const normalized = (role ?? "player").trim().toLowerCase();
+    return normalized === "monster" || normalized === "npc" || normalized === "enemy";
+  }
+
+  function isEnemyCombatant(combatant: {
+    id: string;
+    role?: string;
+  }): boolean {
+    const snapshot = getSessionState();
+    if (snapshot.claimed_pcs.some((pc) => pc.id === combatant.id)) return false;
+    if (snapshot.active_npcs.some((npc) => npc.id === combatant.id)) return true;
+    return isEnemyRole(combatant.role);
   }
 
   function abilityModifier(score: number | undefined): number {
@@ -139,7 +228,7 @@ export function initCombatSession(
     return { rolledSpecs, orderedIds, rollSummary };
   }
 
-  function buildWebSocketUrl(targetGameId: string, explicitWsUrl?: string): string {
+  function buildWebSocketUrl(targetGameId: string, explicitWsUrl?: string): string | undefined {
     const normalized = normalizeGameCode(targetGameId);
     if (explicitWsUrl && explicitWsUrl.trim()) {
       try {
@@ -155,8 +244,9 @@ export function initCombatSession(
     if (socketUrlOverride) {
       return socketUrlOverride;
     }
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    return `${protocol}//${window.location.host}/ws?game_id=${encodeURIComponent(normalized)}`;
+    // The Astro app exposes no /ws route; without a server-provided ws_url or a
+    // prior override there is no reachable socket origin.
+    return undefined;
   }
 
   function closeSessionSocket() {
@@ -215,6 +305,10 @@ export function initCombatSession(
     }
 
     const resolvedUrl = buildWebSocketUrl(normalized, explicitWsUrl);
+    if (!resolvedUrl) {
+      closeSessionSocket();
+      return;
+    }
     if (explicitWsUrl && explicitWsUrl.trim()) {
       socketUrlOverride = resolvedUrl;
     }
@@ -267,6 +361,23 @@ export function initCombatSession(
 
       const msgGameId = normalizeGameCode(msg.game_id || normalized);
       if (msgGameId !== currentGameId) return;
+
+      if (msg.type === "run_narration") {
+        // A resolved turn was broadcast by another party client. De-dupe on the
+        // narration id so a retransmitted frame (or our own echo) never restarts
+        // an in-flight animation.
+        const narrationId =
+          typeof msg.narration_id === "string" ? msg.narration_id : "";
+        if (!narrationId || narrationId === lastNarrationId) return;
+        lastNarrationId = narrationId;
+        applyNarrationFloater({
+          icon: msg.icon ?? "",
+          badgeText: msg.badge_text ?? "",
+          styleClass: msg.style_class ?? "",
+          subText: msg.sub_text ?? "",
+        });
+        return;
+      }
 
       if (msg.type === "state_sync" && msg.state) {
         // A state_sync frame can arrive while this client is mid-request or
@@ -368,19 +479,6 @@ export function initCombatSession(
     }, 250);
   }
 
-  function setActiveTab(tab: "combat" | "log") {
-    const isCombat = tab === "combat";
-    tabCombatBtn.classList.toggle("active", isCombat);
-    tabCombatBtn.setAttribute("aria-selected", String(isCombat));
-    tabLogBtn.classList.toggle("active", !isCombat);
-    tabLogBtn.setAttribute("aria-selected", String(!isCombat));
-    panelCombat.hidden = !isCombat;
-    panelLog.hidden = isCombat;
-  }
-
-  tabCombatBtn.addEventListener("click", () => setActiveTab("combat"));
-  tabLogBtn.addEventListener("click", () => setActiveTab("log"));
-
   function scrollNarrativeToBottom() {
     requestAnimationFrame(() => {
       narrativeBox.scrollTop = narrativeBox.scrollHeight;
@@ -442,8 +540,8 @@ export function initCombatSession(
       name: c.name,
       role: c.role ?? "player",
       owner_user_id: c.owner_user_id ?? null,
-      controllers: [],
-      allow_takeover: false,
+      controllers: c.controllers ?? [],
+      allow_takeover: Boolean(c.allow_takeover || c.co_control),
       current_hp: c.current_hp ?? c.max_hp,
       max_hp: c.max_hp,
       armor_class: c.base_ac,
@@ -461,8 +559,10 @@ export function initCombatSession(
       return {
         ...spec,
         owner_user_id: st.owner_user_id ?? spec.owner_user_id ?? null,
-        controllers: [],
-        allow_takeover: false,
+        controllers: st.controllers ?? spec.controllers ?? [],
+        allow_takeover: Boolean(
+          st.allow_takeover || spec.allow_takeover || spec.co_control
+        ),
         current_hp: st.current_hp,
         initiative: st.initiative,
         conditions: st.conditions.map((name) => ({
@@ -499,9 +599,13 @@ export function initCombatSession(
 
   function getNextCombatant(status: string): CombatantState | undefined {
     if (status !== "IN_PROGRESS") return undefined;
-    const ordered = getOrderedStates().filter((c) => c.is_alive);
+    const ordered = getOrderedStates();
     if (ordered.length === 0) return undefined;
-    return ordered[turnIndex % ordered.length];
+    for (let offset = 0; offset < ordered.length; offset += 1) {
+      const candidate = ordered[(turnIndex + offset) % ordered.length];
+      if (candidate.is_alive) return candidate;
+    }
+    return undefined;
   }
 
   function resolveTargetNameForTurn(
@@ -510,11 +614,11 @@ export function initCombatSession(
     outcomeEvents: string[]
   ): string | undefined {
     const active = getActiveStates();
-    const actorRole = active.find((s) => s.name === actorName)?.role;
-    const validTargets =
-      actorRole === "monster"
-        ? active.filter((c) => (c.role ?? "player") === "player" && c.is_alive)
-        : active.filter((c) => c.role === "monster" && c.is_alive);
+    const actor = active.find((s) => s.name === actorName);
+    const actorIsEnemy = actor ? isEnemyCombatant(actor) : false;
+    const validTargets = actorIsEnemy
+      ? active.filter((c) => !isEnemyCombatant(c) && c.is_alive)
+      : active.filter((c) => isEnemyCombatant(c) && c.is_alive);
 
     const selectedTarget = validTargets[chosenTargetIdx]?.name;
     if (selectedTarget) return selectedTarget;
@@ -536,21 +640,44 @@ export function initCombatSession(
     turnEffectBox.textContent = newEvents.join("\n");
   }
 
-  function isOwnedByCurrentUser(c: {
-    id: string;
-    name?: string;
-    owner_user_id?: string | null;
-  }): boolean {
-    const actorUserId = sessionController.getActorUserId();
-    if (actorUserId && c.owner_user_id === actorUserId) return true;
-    const claimedNames = sessionController.getClaimedCharacterNames(specs);
-    if (c.name && claimedNames.includes(c.name)) return true;
-    return false;
+  function getCombatantOwnership(c: CombatantState): {
+    ownerId: string | null;
+    controllers: Set<string>;
+    spec?: CombatantSpec;
+  } {
+    const spec = specs.find((item) => item.id === c.id);
+    const claimed = getSessionState().claimed_pcs.find((item) => item.id === c.id);
+    const ownerId = claimed?.claimedBy || c.owner_user_id || spec?.owner_user_id || null;
+    const controllers = new Set<string>([...(c.controllers ?? []), ...(spec?.controllers ?? [])]);
+    return { ownerId: ownerId ? String(ownerId) : null, controllers, spec };
   }
 
-  function canControlCharacter(c: CombatantSpec): boolean {
-    if (isOwnedByCurrentUser(c)) return true;
-    if (sessionController.isGameMaster() && !c.owner_user_id) {
+  // Strict local ownership: the local actor owns or is an explicit controller of
+  // this combatant. Monster / NPC turns belong to the Game Master. Unlike
+  // `canControlCharacter`, this deliberately EXCLUDES the GM "may take over"
+  // branch, so a GM who is only permitted to take over a player-owned PC does
+  // not have the banner read "Your Turn Now" on their own screen.
+  function ownsOrControlsCombatant(c: CombatantState): boolean {
+    if (isEnemyCombatant(c)) return sessionController.isGameMaster();
+    const actorUserId = sessionController.getActorUserId();
+    if (!actorUserId) return false;
+    const { ownerId, controllers } = getCombatantOwnership(c);
+    return ownerId === actorUserId || controllers.has(actorUserId);
+  }
+
+  function canControlCharacter(c: CombatantState): boolean {
+    const actorUserId = sessionController.getActorUserId();
+    const snapshot = getSessionState();
+    const actorMember = actorUserId ? snapshot.members[actorUserId] : undefined;
+    if (!actorUserId || !actorMember) return false;
+
+    if (ownsOrControlsCombatant(c)) return true;
+
+    const { ownerId, spec } = getCombatantOwnership(c);
+    if (
+      sessionController.isGameMaster() &&
+      (!ownerId || c.allow_takeover || spec?.allow_takeover || spec?.co_control)
+    ) {
       return true;
     }
     return false;
@@ -558,11 +685,18 @@ export function initCombatSession(
 
   function canActOnNextCombatant(nextCombatant: CombatantState | undefined): boolean {
     if (!nextCombatant) return false;
-    if (nextCombatant.role === "monster") {
+    if (isEnemyCombatant(nextCombatant)) {
       return sessionController.isGameMaster();
     }
-    const spec = specs.find((s) => s.id === nextCombatant.id);
-    return spec ? canControlCharacter(spec) : isOwnedByCurrentUser(nextCombatant);
+    return canControlCharacter(nextCombatant);
+  }
+
+  function memberLabel(userId: string | null | undefined): string {
+    const clean = (userId ?? "").trim();
+    if (!clean) return "another player";
+    const member = getSessionState().members[clean];
+    if (member && member.display_name) return member.display_name;
+    return clean;
   }
 
   function syncTurnOwnershipVisual(
@@ -571,9 +705,19 @@ export function initCombatSession(
     allowedToAct: boolean,
     hasValidTargets: boolean
   ) {
-    const { gameId, roleName } = sessionController.getSnapshot();
+    const { gameId } = sessionController.getSnapshot();
+    // "My turn" requires BOTH permission to act (allowedToAct, which keeps GM
+    // takeover execution working) AND actual local ownership of the active
+    // combatant. This stops the GM's screen from claiming a player-owned PC's
+    // turn as its own.
+    const ownsActive = nextCombatant ? ownsOrControlsCombatant(nextCombatant) : false;
     const isMyTurn = Boolean(
-      gameId && status === "IN_PROGRESS" && nextCombatant && allowedToAct && hasValidTargets
+      gameId &&
+        status === "IN_PROGRESS" &&
+        nextCombatant &&
+        ownsActive &&
+        allowedToAct &&
+        hasValidTargets
     );
     takeTurnCard.classList.toggle("turn-card-active", isMyTurn);
     takeTurnCard.classList.toggle("turn-card-waiting", !isMyTurn);
@@ -581,11 +725,9 @@ export function initCombatSession(
     turnStateBadge.classList.toggle("turn-state-green", isMyTurn);
     turnStateBadge.classList.toggle("turn-state-red", !isMyTurn);
 
-    const claimedNames = sessionController.getClaimedCharacterNames(specs);
-
     if (!gameId) {
       turnStateBadge.innerHTML =
-        "<strong>Not Your Turn:</strong> No active session yet.";
+        "<strong>Lobby:</strong> Select <strong>Game Master</strong> to create a game, or <strong>Player</strong> to join with a Game ID.";
       return;
     }
 
@@ -606,23 +748,61 @@ export function initCombatSession(
       return;
     }
 
-    if (isMyTurn) {
-      turnStateBadge.innerHTML = `<strong>Your Turn Now:</strong> It is <strong>${nextCombatant.name}</strong>'s turn to act.`;
-      return;
+    const isMonster = isEnemyCombatant(nextCombatant);
+    const kindLabel = isMonster ? "Monster" : "Player Character";
+    const { ownerId: activeOwnerId } = getCombatantOwnership(nextCombatant);
+    let badge = "Your turn";
+    let badgeMod = "turn-control-you";
+    if (!ownsActive) {
+      // The local client can only watch (or, for the GM, take over) this turn.
+      if (isMonster) {
+        badge = "Host Control";
+        badgeMod = "turn-control-host";
+      } else {
+        badge = `Held by ${memberLabel(activeOwnerId ?? nextCombatant.owner_user_id)}`;
+        badgeMod = "turn-control-other";
+      }
     }
+    const init =
+      typeof nextCombatant.initiative === "number" ? nextCombatant.initiative : 0;
+    const heading = isMyTurn ? "Your Turn Now" : "Active Turn";
 
-    const activeOwnerLabel =
-      nextCombatant.role === "monster"
-        ? "Host (Monster Turn)"
-        : `${nextCombatant.name} (Player)`;
-    const userClaimNote =
-      roleName === "Player" || roleName === "Guest"
-        ? claimedNames.length > 0
-          ? ` You currently own ${claimedNames.join(", ")}, so it is not your turn right now.`
-          : " You will need to select at least one Player Character to play."
-        : ` Current role: ${roleName}.`;
+    turnStateBadge.innerHTML = "";
+    const inner = document.createElement("div");
+    inner.className = "turn-banner-inner";
+    const turnSprite = spriteController.createSpriteAvatar(
+      nextCombatant.name,
+      nextCombatant.role,
+      "lg",
+      nextCombatant.id
+    );
+    turnSprite.classList.add("combatant-sprite-clickable");
+    turnSprite.tabIndex = 0;
+    turnSprite.setAttribute("role", "button");
+    turnSprite.title = `View details for ${nextCombatant.name}`;
+    inner.appendChild(turnSprite);
 
-    turnStateBadge.innerHTML = `<strong>Not Your Turn:</strong> Active turn belongs to <strong>${activeOwnerLabel}</strong>.${userClaimNote}`;
+    const text = document.createElement("div");
+    text.className = "turn-banner-text";
+
+    const head = document.createElement("div");
+    head.className = "turn-banner-head";
+    const headStrong = document.createElement("strong");
+    headStrong.textContent = `${heading}: ${nextCombatant.name}`;
+    const badgeEl = document.createElement("span");
+    badgeEl.className = `turn-control-badge ${badgeMod}`;
+    badgeEl.textContent = badge;
+    head.appendChild(headStrong);
+    head.appendChild(badgeEl);
+
+    const meta = document.createElement("div");
+    meta.className = "turn-banner-meta";
+    meta.textContent = `${kindLabel} • Init ${init}`;
+
+    text.appendChild(head);
+    text.appendChild(meta);
+    inner.appendChild(text);
+    turnStateBadge.appendChild(inner);
   }
 
   function syncCueBox(
@@ -631,7 +811,7 @@ export function initCombatSession(
     allowedToAct: boolean
   ) {
     const hasSession = Boolean(sessionController.getGameId());
-    const isMonsterTurn = nextCombatant?.role === "monster";
+    const isMonsterTurn = nextCombatant ? isEnemyCombatant(nextCombatant) : false;
     turnCueInput.classList.toggle("cue-monster", isMonsterTurn);
     turnCueInput.classList.toggle("cue-pc", !isMonsterTurn);
 
@@ -664,52 +844,6 @@ export function initCombatSession(
     turnCueInput.disabled = !allowedToAct;
   }
 
-  const claimPanel = createClaimPanelController({
-    claimRowsContainer,
-    addClaimRowBtn,
-    joinStatus,
-    topGameIdInput,
-    topSessionMessage: {
-      set textContent(value: string) {
-        sessionController.setSessionMessage(value);
-      },
-      get textContent(): string {
-        return document.getElementById("top-session-message")?.textContent ?? "";
-      },
-    } as HTMLElement,
-    spriteController,
-    characterModal,
-    normalizeCode: normalizeGameCode,
-    getGameId: () => sessionController.getGameId(),
-    getActorUserId: () => sessionController.getActorUserId(),
-    setActorUserId: (id) => {
-      sessionController.setSessionIdentity({ actorUserId: id }, specs);
-    },
-    getSpecs: () => specs,
-    setSpecs: (nextSpecs) => {
-      specs = nextSpecs;
-      sessionController.syncTopSectionsUI({ specs });
-    },
-    rebuildStatesFromSpecs: (currentSpecs) => {
-      states = buildStatesFromSpecs(currentSpecs);
-    },
-    getClaimRows: () => claimRows,
-    setClaimRows: (rows) => {
-      claimRows = rows;
-    },
-    getIsBusyRequest: () => isBusyRequest,
-    setIsBusyRequest: (busy) => {
-      isBusyRequest = busy;
-      if (!busy) flushPendingStateSync();
-    },
-    getNarrativeEntries: () => narrativeEntries,
-    applyStoredState,
-    loadExistingEncounter,
-    renderControls,
-  });
-
-  claimPanel.bindAddRowButton();
-
   function enterLobbyState(statusMessage?: string) {
     closeSessionSocket();
     aiFloater.hideImmediately();
@@ -724,7 +858,6 @@ export function initCombatSession(
     narrativeEntries = [];
     isNarrating = false;
     isBusyRequest = false;
-    claimRows = [];
     spriteController.resetAnimationKey();
 
     sessionController.clearSessionIdentity({
@@ -732,14 +865,12 @@ export function initCombatSession(
       syncUrl: true,
     });
     workspaceGrid.classList.add("is-hidden");
-    combatantsList.innerHTML = "";
     actionSelect.innerHTML = "";
     targetSelect.innerHTML = "";
     turnCueInput.value = "";
     turnEffectBox.textContent = "No turn resolved yet.";
     storySyncCaption.textContent = "Shared table narration (live WebSocket sync)";
     renderNarrativeBox();
-    claimPanel.renderClaimRows();
     renderControls("LOBBY");
   }
 
@@ -767,83 +898,10 @@ export function initCombatSession(
     }
 
     const nextCombatant = getNextCombatant(status);
-    const isMonsterNext = nextCombatant?.role === "monster";
+    const isMonsterNext = nextCombatant ? isEnemyCombatant(nextCombatant) : false;
+    // Authorization for the active turn. Declared here (not inside an `if`) so
+    // the banner, cue box, and Run button all evaluate against the same value.
     const allowedToAct = canActOnNextCombatant(nextCombatant);
-
-    if (!hasSession) {
-      nextTurnBanner.className = "next-turn-banner";
-      nextTurnBanner.innerHTML =
-        "<strong>Lobby:</strong> Select <strong>Game Master</strong> to create a game, or <strong>Player</strong> to join with a Game ID.";
-    } else if (status !== "IN_PROGRESS") {
-      nextTurnBanner.className = "next-turn-banner";
-      nextTurnBanner.innerHTML = `<strong>Encounter Complete:</strong> Status is ${status}.`;
-    } else if (nextCombatant) {
-      nextTurnBanner.className = isMonsterNext
-        ? "next-turn-banner monster-turn"
-        : "next-turn-banner";
-      const kindLabel = isMonsterNext ? "Monster (Host Control)" : "Player Character";
-      const ctrlNote = allowedToAct
-        ? "Your turn"
-        : isMonsterNext
-          ? "Host turn"
-          : "Waiting for player";
-
-      nextTurnBanner.innerHTML = "";
-      const inner = document.createElement("div");
-      inner.className = "next-turn-inner";
-      inner.appendChild(
-        spriteController.createSpriteAvatar(nextCombatant.name, nextCombatant.role, "lg")
-      );
-
-      const textWrap = document.createElement("div");
-      textWrap.innerHTML = `<strong>Next Up:</strong> ${nextCombatant.name} <span>(${kindLabel}, Init ${nextCombatant.initiative} — ${ctrlNote})</span>`;
-      inner.appendChild(textWrap);
-      nextTurnBanner.appendChild(inner);
-    } else {
-      nextTurnBanner.className = "next-turn-banner";
-      nextTurnBanner.innerHTML = `<strong>Next Up:</strong> Waiting for combatants...`;
-    }
-
-    const orderedStates = getOrderedStates();
-    combatantsList.innerHTML = "";
-    for (const c of orderedStates) {
-      const spec = specs.find((s) => s.id === c.id);
-      const li = document.createElement("li");
-      const isActive = nextCombatant?.id === c.id;
-      li.className = [
-        !c.is_alive ? "combatant-defeated" : "",
-        isActive ? "combatant-active" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-
-      const condText = c.conditions.length ? ` [${c.conditions.join(", ")}]` : "";
-      const aliveText = c.is_alive ? "" : " [DEFEATED]";
-      const activeText = isActive ? " • NEXT" : "";
-      const isOwnedByMe = isOwnedByCurrentUser({
-        id: c.id,
-        name: c.name,
-        owner_user_id: spec?.owner_user_id ?? c.owner_user_id,
-      });
-      const ownerTag =
-        (c.role ?? "player") === "player"
-          ? spec?.owner_user_id || isOwnedByMe
-            ? isOwnedByMe
-              ? " [Owned by you]"
-              : " [Unavailable - held by others]"
-            : " [Available]"
-          : " [Host]";
-
-      const labelSpan = document.createElement("span");
-      labelSpan.textContent = `${c.name} (${c.role})${ownerTag}${activeText} — HP: ${c.current_hp}/${c.max_hp}, AC: ${c.armor_class}, Init: ${c.initiative}${condText}${aliveText}`;
-
-      li.appendChild(spriteController.createSpriteAvatar(c.name, c.role, "md", c.id));
-      li.appendChild(labelSpan);
-      combatantsList.appendChild(li);
-    }
-
-    claimPanel.syncClaimRowsWithSpecs();
-    claimPanel.renderClaimRows();
 
     const activeSpec = nextCombatant
       ? specs.find((s) => s.id === nextCombatant.id)
@@ -858,8 +916,8 @@ export function initCombatSession(
     });
 
     const validTargets = isMonsterNext
-      ? activeStates.filter((c) => (c.role ?? "player") === "player" && c.is_alive)
-      : activeStates.filter((c) => c.role === "monster" && c.is_alive);
+      ? activeStates.filter((c) => !isEnemyCombatant(c) && c.is_alive)
+      : activeStates.filter((c) => isEnemyCombatant(c) && c.is_alive);
 
     targetSelect.innerHTML = "";
     validTargets.forEach((t, idx) => {
@@ -880,13 +938,14 @@ export function initCombatSession(
       !hasValidTargets ||
       !allowedToAct ||
       isBusyRequest;
-    resetBtn.disabled = !hasSession || !sessionController.isGameMaster() || isBusyRequest;
-    refreshBtn.disabled = !hasSession || isBusyRequest;
-
     sessionController.notifySessionState({
       status,
       specs,
       states,
+      round_number: roundNumber,
+      max_rounds: maxRounds,
+      turn_index: turnIndex,
+      turn_order_ids: turnOrderIds,
     });
   }
 
@@ -946,11 +1005,6 @@ export function initCombatSession(
       specs
     );
 
-    if (isNewSession || claimRows.length === 0) {
-      claimRows = claimPanel.buildClaimRowsForSession(specs, nextActorUserId);
-    }
-    claimPanel.syncClaimRowsWithSpecs();
-
     const serverEntries = extractEntriesFromState(
       state,
       options?.fallbackEntries,
@@ -969,6 +1023,12 @@ export function initCombatSession(
       states,
       claimed_pcs: state.claimed_pcs,
       active_npcs: state.active_npcs,
+      encounter_id: state.encounter_id ?? undefined,
+      encounter_name: state.encounter_name ?? undefined,
+      encounter_level: state.encounter_level ?? undefined,
+      members: state.members,
+      last_action: state.last_action ?? undefined,
+      last_turn: state.last_turn ?? undefined,
     });
     renderControls(state.status || "IN_PROGRESS");
     connectSessionSocket(normalizedId, options?.wsUrl);
@@ -985,6 +1045,7 @@ export function initCombatSession(
       const { rolledSpecs, orderedIds, rollSummary } = rollInitiativeForCombatants(baseSpecs);
       const openingLine = selected.description || "The encounter begins...";
       const initLine = `Initiative (1d20 + DEX): ${rollSummary.join(" | ")}`;
+      const levelMatch = selected.title.match(/lvl\s*(\d+)/i);
       const initialState: StoredGameState = {
         round_number: 1,
         max_rounds: selected.maxRounds ?? 10,
@@ -993,6 +1054,9 @@ export function initCombatSession(
         turn_order_ids: orderedIds,
         status: "IN_PROGRESS",
         combatants: rolledSpecs,
+        encounter_id: selected.id,
+        encounter_name: selected.title,
+        encounter_level: levelMatch ? Number(levelMatch[1]) : null,
         narrative_entries: [openingLine],
         narrative: openingLine,
       };
@@ -1021,7 +1085,6 @@ export function initCombatSession(
       eventsLog.innerHTML = "";
       appendEvents([initLine]);
       turnEffectBox.textContent = initLine;
-      setJoinStatusText("");
       sessionController.setSessionMessage(
         `Game created! Share Game ID "${createdId}" with other players.`
       );
@@ -1059,11 +1122,6 @@ export function initCombatSession(
       wsUrl: data.ws_url,
     });
 
-    if (!sessionController.getActorUserId()) {
-      setJoinStatusText(
-        `Loaded Game "${normalizeGameCode(data.game_id)}". Click + to claim an available character.`
-      );
-    }
     return true;
   }
 
@@ -1155,21 +1213,41 @@ export function initCombatSession(
       // leave the flag stuck and block deferred state_sync flushing.
       isNarrating = true;
       renderNarrativeBox();
-      aiFloater.showForAction({
+      // Compute the visual cue once, show it locally, then relay the identical
+      // cue to the rest of the party over the WebSocket so the "Old sage"
+      // textbox appears on every client, not just the one that pressed Run.
+      const narrationPayload = buildRunNarrationPayload({
+        narrationId:
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        events: outcomeEvents,
+        status,
         actorName,
         targetName,
-        action: selectedAction,
-        events: outcomeEvents,
+        selectedAction,
         states: activeStates,
         overallOutcome,
       });
+      // Record our own id before sending so the relayed echo is de-duped
+      // instead of restarting the animation when it round-trips back to us.
+      lastNarrationId = narrationPayload.narration_id;
+      aiFloater.showFromCue({
+        icon: narrationPayload.icon,
+        badgeText: narrationPayload.badge_text,
+        styleClass: narrationPayload.style_class,
+        subText: narrationPayload.sub_text,
+      });
+      broadcastRunNarration(narrationPayload);
 
       const res = await fetch("/apis/narrate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           gameId,
-          scenarioTitle: sessionController.getSelectedScenario().title,
+          scenarioTitle:
+            getSessionState().encounter_name ||
+            sessionController.getSelectedScenario().title,
           roundNumber,
           status,
           events: outcomeEvents,
@@ -1226,8 +1304,11 @@ export function initCombatSession(
     const chosenTargetIdx = Number(targetSelect.value || 0);
     const chosenAction: CombatantAction | undefined = actingSpec?.actions?.[chosenActionIdx];
     const activeCue = turnCueInput.value.trim();
-    const pcCue = actingCombatant && actingCombatant.role !== "monster" ? activeCue : "";
-    const monsterCue = actingCombatant && actingCombatant.role === "monster" ? activeCue : "";
+    const actingIsEnemy = actingCombatant
+      ? isEnemyCombatant(actingCombatant)
+      : false;
+    const pcCue = actingCombatant && !actingIsEnemy ? activeCue : "";
+    const monsterCue = actingCombatant && actingIsEnemy ? activeCue : "";
 
     isBusyRequest = true;
     renderControls("IN_PROGRESS");
@@ -1288,7 +1369,7 @@ export function initCombatSession(
         turnIndex,
         states: getActiveStates(),
         latestEvents: events,
-        combatantsList,
+        combatantsList: document.body,
         selectedAction: chosenAction,
         status: nextStatus,
       });
@@ -1344,17 +1425,6 @@ export function initCombatSession(
     }
   });
 
-  resetBtn.addEventListener("click", () => {
-    if (!sessionController.getGameId()) return;
-    void createNewEncounter();
-  });
-
-  refreshBtn.addEventListener("click", () => {
-    const activeGameId = sessionController.getGameId();
-    if (!activeGameId) return;
-    void loadExistingEncounter(activeGameId);
-  });
-
   window.addEventListener("rpg:roster-updated", () => {
     if (!sessionController.getGameId()) return;
     renderControls(roundNumber > 0 ? "IN_PROGRESS" : "LOBBY");
@@ -1382,6 +1452,41 @@ export function initCombatSession(
       },
       targetId
     );
+  }) as EventListener);
+
+  // Feature: clicking any displayed character icon (Claim Characters pill badge
+  // or roster/combat sprite) opens the Character Info modal. Event delegation
+  // keeps this working for dynamically re-rendered icons without re-binding.
+  const resolveSpecById = (id: string): CombatantSpec | undefined =>
+    specs.find((s) => s.id === id) ??
+    sessionController.getSnapshot().specs.find((s) => s.id === id);
+
+  document.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement | null;
+    const icon = target?.closest?.(
+      "[data-char-info-id], [data-combatant-id]"
+    ) as HTMLElement | null;
+    if (!icon) return;
+    const id = icon.dataset.charInfoId || icon.dataset.combatantId || "";
+    if (!id) return;
+    characterModal.open(resolveSpecById(id));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const target = e.target as HTMLElement | null;
+    const icon = target?.closest?.(
+      "[data-char-info-id], [data-combatant-id]"
+    ) as HTMLElement | null;
+    if (!icon) return;
+    e.preventDefault();
+    const id = icon.dataset.charInfoId || icon.dataset.combatantId || "";
+    if (id) characterModal.open(resolveSpecById(id));
+  });
+
+  window.addEventListener("rpg:initiative-roll", ((e: CustomEvent<InitiativeRollResult>) => {
+    if (!e.detail) return;
+    initiativeModal.show(e.detail);
   }) as EventListener);
 
   document.addEventListener("visibilitychange", () => {

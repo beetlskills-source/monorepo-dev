@@ -2,7 +2,7 @@ import type { EncounterScenario } from "./index";
 
 export const scenario: EncounterScenario = {
   id: "goblin-ambush",
-  title: "Goblin Ambush (Lvl 2)",
+  title: "Goblin Ambush",
   description: "Kael faces two goblin scouts on the trail.",
   maxRounds: 10,
   combatants: [

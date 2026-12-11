@@ -23,6 +23,10 @@ mechanics, with clear kid-friendly framing, built across two Cloudflare Workers
 - **Role & state clarity:** Assets help players tell apart the **Host** (creates the game and shares
   the Game ID), **Guests** (join by Game ID), and **Players** (Guests who have claimed at least one
   Player Character), while tracking the live **party roster** and the shared **unified story**.
+- **Initial-load landing view:** before a session exists the page defaults to the **Game Master** role
+  with the adventure selector visible and no combatant sprites rendered — the `#compact-layout-bar`
+  (Full Log / pills / Expand-Collapse) and `#claim-characters-section` stay hidden until the Host
+  creates a game or a Player joins by Game ID (see [SPEC.md §9.5 item 6](file:///c:/monorepo/apps/singbaobao-dnd/SPEC.md#95-ux-features-implemented)).
 
 ## 2. Worker Layout & Asset Locations (verified)
 
@@ -82,7 +86,7 @@ Resolution lives in [combatantSprites.ts](file:///c:/monorepo/apps/singbaobao-dn
   `moss-clad-sentinel.svg`).
 - `getCombatantSpriteUrl(name, role)`:
   1. if `name.toLowerCase()` is a `SPRITE_BY_NAME` key → that sprite;
-  2. else if `role` is `"monster"` or `"npc"` → `/sprites/combatants/cinder-brute.svg`;
+  2. else if `role` is `"monster"`, `"npc"`, or `"enemy"` → `/sprites/combatants/cinder-brute.svg`;
   3. else → `/sprites/combatants/kael.svg`.
 - `getSelectedCombatantSpriteUrl(combatant, sessionController)` returns `null` unless the combatant
   is claimed by the current actor (`isCombatantSelected`), otherwise the resolved sprite. This is how
@@ -97,14 +101,25 @@ to a dedicated sprite.
 `CHARACTER_LORE_BY_NAME` provides a short, kid-friendly blurb per **player character** name
 (`talia`, `orin`, `kael`, `rowan`, `sora`, `bram`, `lyra`). `getCharacterLoreBlurb(name, role)`
 falls back to:
-- for `monster`/`npc` roles: "A tough encounter foe—watch its attacks, armor, and special effects
-  carefully when choosing your next move.";
+- for `monster`/`npc`/`enemy` roles: "A tough encounter foe—watch its attacks, armor, and special
+  effects carefully when choosing your next move.";
 - otherwise: "A brave adventurer ready to team up, take smart turns, and help clear the encounter."
 
 These blurbs are surfaced by the character detail modal
 ([combatantModal.ts](file:///c:/monorepo/apps/singbaobao-dnd/astro-app/src/scripts/combatantModal.ts)) via
 `buildCharacterDescription`, and by sprite avatars created in
 [combatTurnEffects.ts](file:///c:/monorepo/apps/singbaobao-dnd/astro-app/src/scripts/combatTurnEffects.ts).
+
+The same sprites are reused by the **initiative roll modal** (`#initiative-roll-modal`, opened via
+`combatantModal.ts::createInitiativeRollModal`) as a circular badge beside the animated `1d20` result,
+by the **claimed-character pill badges** (`.claimed-character-chip-icon`,
+`gameSession.ts::buildChipIcon`), by the `"Take Turn"` section's active-character icon
+(`combatSession.ts::syncTurnOwnershipVisual`), and by the clickable sprites in the full claim pills
+and the collapsed-only `#party-hp-strip` (which reuses a circular SVG sprite beside each character's
+name and `HP cur/max`, with read-only pills that omit the remove button). The former bottom-left
+**Player Stats** / **NPC Stats** panels were removed; per-character stats are reached by clicking a
+sprite to open Character Info. All are pure CSS/DOM composition over the same `getCombatantSpriteUrl`
+output — no new image files.
 
 ## 4. How Assets Bind to Gameplay
 
@@ -113,12 +128,17 @@ scripts using the DOM ids documented in [SPEC.md §9.4](file:///c:/monorepo/apps
 
 | Gameplay concept | Asset binding | Where |
 | --- | --- | --- |
-| Combatant token (PC / monster / NPC) | `getCombatantSpriteUrl` → `<img>` in the roster/turn strip | `combatTurnEffects.ts::createSpriteAvatar`, `combatantModal.ts` |
+| Combatant token (PC / monster / NPC / enemy) | `getCombatantSpriteUrl` → `<img>` in the roster/turn strip; the `"Take Turn"` active-character icon carries `data-combatant-id` so it opens the Character Info modal | `combatTurnEffects.ts::createSpriteAvatar`, `combatSession.ts::syncTurnOwnershipVisual`, `combatantModal.ts` |
+| Claimed-character pill badge | `getCombatantSpriteUrl` → `<img class="claimed-character-chip-icon">` (circular, `data-char-info-id`) inside each `#claim-characters-section` pill | `gameSession.ts::buildChipIcon` |
+| Character Info modal (`#character-detail-modal`) | Full portrait (`getCombatantSpriteUrl`, `lg`) + name, role/type, lore blurb, vital stats (HP/AC/Speed/Init), ability scores, actions | `combatantModal.ts::createCharacterDetailModal` |
+| Initiative roll modal (`#initiative-roll-modal`) | Sprite badge (`getCombatantSpriteUrl`) + animated `1d20` value, DEX modifier, total `init`, slot position; stays open until dismissed by click/Escape | `combatantModal.ts::createInitiativeRollModal` |
+| Full Log modal (`#full-log-modal`) | Text-only encounter log (retained `#events-log` list) opened from `#full-log-btn` on the far left of `#compact-layout-bar`; **no image assets**. The bar itself stays hidden until a session exists (Host **Create Game** / Player **Join Game**), so the button is absent on the landing view | `index.astro`, `combatSession.ts::appendEvents` |
+| Collapsed-only party HP strip (`#party-hp-strip`) | Circular SVG sprite, name, and `HP cur/max`; read-only pills have no remove button and are visible only when the top/claim sections are collapsed. Pill rows wrap left-aligned with a consistent gap on mobile (no overlap/offset) | `index.astro` (compact-layout script + `@media (max-width: 640px)`) |
 | Claimed vs. available state | Sprite only rendered when the actor has claimed the character (`getSelectedCombatantSpriteUrl` → `null` otherwise) | `combatantSprites.ts`, `gameSession.ts` |
 | Round-robin turn indicator | `.combatant-sprite-clickable` highlight (`transform: scale(1.06)`, blue border) + turn animations | `combatantModal.ts`, `combatTurnEffects.ts` |
 | Status conditions (Poisoned / Dodging / Burning) | Text labels + action visual cues (`getActionVisualCue`, `ActionOutcomeKind`), no dedicated icon files | `combatTurnEffects.ts` |
 | Overall outcome (VICTORY / DEFEAT / NONE) | `triggerOverallOutcomeEffect` / `resolveOverallOutcome`, honoring `prefers-reduced-motion` | `combatTurnEffects.ts` |
-| AI narrator ("Old Sage") | `createAiChurnFloater` floating text during AI narration | `combatTurnEffects.ts` |
+| AI narrator ("Old Sage") | `createAiChurnFloater` floating text during AI narration; shown on every party client (the acting client relays a `run_narration` cue over the WebSocket → `game_session.py::broadcast_run_narration`), de-duplicated by `narration_id` | `combatTurnEffects.ts`, `combatSession.ts` |
 | Unified story panel | Text only (`#narrative-box`); **no scene artwork** | `StoryPanel.astro`, `combatSession.ts::updateNarrative` |
 
 ### 4.1 Creature / concept coverage (mapped to real state fields)
@@ -127,8 +147,9 @@ scripts using the DOM ids documented in [SPEC.md §9.4](file:///c:/monorepo/apps
   party roster, turn-order strips, and combatant cards. Claimed vs. available is tracked by
   `claimed_pcs[].claimedBy` and `combatants[].owner_user_id` (see
   [SPEC.md §5](file:///c:/monorepo/apps/singbaobao-dnd/SPEC.md#5-authoritative-state-model)).
-- **B. NPC / monsters** — the active roster the Host enables is `active_npcs[]`; encounter monsters
-  are `combatants[]` with `role: "monster"`.
+- **B. NPC / monsters** — the active roster the Host enables is `active_npcs[]`; encounter enemies
+  are `combatants[]` with `role` in the shared `ENEMY_ROLES` set (`"monster"` / `"npc"` / `"enemy"`),
+  which all resolve to the same monster sprite fallback (`cinder-brute.svg`).
 - **C. Unified story (AI-generated, at the end of each turn)** — persisted to
   `narrative` / `narrative_entries` and broadcast via the `state_sync` frame; rendered as text in
   `#narrative-box`. There is **no** scene/illustration asset today.
@@ -157,11 +178,11 @@ Recorded here (no working code was changed):
    markers, and all effects are text/DOM/CSS, not image or sound files.
 3. **Asset URLs are runtime, not HTML.** Sprites are injected by `combatantSprites.ts`; there are no
    `<img src="/sprites/...">` in `index.astro` or components.
-4. **`monsters-npcs/` split does not exist.** Monster/NPC vs. player distinction is a single
-   `role` string (`"monster" | "npc" | "player"`) resolved to one of two default sprites.
+4. **`monsters-npcs/` split does not exist.** Monster/NPC/enemy vs. player distinction is a single
+   `role` string (`"monster" | "npc" | "enemy" | "player"`) resolved to one of two default sprites.
 5. **Sprite names must stay in sync with scenario names.** `SPRITE_BY_NAME` is keyed on the
    lowercased combatant `name`; renaming a combatant in `src/data/scenarios/*.ts` without updating
-   `SPRITE_BY_NAME` silently falls back to `kael.svg` (player) or `cinder-brute.svg` (monster/npc).
+   `SPRITE_BY_NAME` silently falls back to `kael.svg` (player) or `cinder-brute.svg` (enemy roles).
 
 ## 7. Verification
 
@@ -169,5 +190,5 @@ After adding/renaming a combatant or sprite:
 1. Add the SVG under `astro-app/public/sprites/combatants/` and a matching **lowercased** key in
    `SPRITE_BY_NAME` (`combatantSprites.ts`).
 2. Ensure the scenario `name` in `astro-app/src/data/scenarios/*.ts` lower-cases to that key.
-3. Run `pnpm --filter saga-time build` (Astro/type checks) from the repo root, then load a game and
+3. Run `pnpm --dir apps/singbaobao-dnd/astro-app run build` (Astro/type checks) from the repo root, then load a game and
    confirm the claimed roster renders the expected token (and the fallback sprite otherwise).

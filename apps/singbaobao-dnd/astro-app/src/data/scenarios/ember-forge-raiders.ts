@@ -2,7 +2,7 @@ import type { EncounterScenario } from "./index";
 
 export const scenario: EncounterScenario = {
   id: "ember-forge-raiders",
-  title: "Ember Forge Raiders (Lvl 3)",
+  title: "Ember Forge Raiders",
   description: "A scout and a spell-slinger clash with fire-marked raiders inside a half-collapsed foundry.",
   maxRounds: 10,
   combatants: [

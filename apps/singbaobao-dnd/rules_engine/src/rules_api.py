@@ -1,5 +1,6 @@
 import json
 import secrets
+import time
 import uuid
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +23,10 @@ from starter import (
 )
 
 ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+# Combatant roles that belong to the Game Master's (non-player) side. Scenarios
+# use "monster", but "npc"/"enemy" variants are treated identically.
+ENEMY_ROLES = ("monster", "npc", "enemy")
 
 app = FastAPI(title="D&D Rules Engine API")
 
@@ -102,6 +107,7 @@ class CombatantInput(BaseModel):
     max_hp: int = 20
     current_hp: int | None = None
     base_ac: int = 14
+    speed: int | None = None
     ability_scores: dict[str, int] = Field(
         default_factory=lambda: {
             "STR": 10,
@@ -130,11 +136,15 @@ class StoredGameState(BaseModel):
     combatants: list[CombatantInput] = Field(default_factory=list)
     claimed_pcs: list[RosterCharacterInput] = Field(default_factory=list)
     active_npcs: list[RosterCharacterInput] = Field(default_factory=list)
+    encounter_id: str | None = None
+    encounter_name: str | None = None
+    encounter_level: int | None = None
     gm_user_id: str | None = None
-    invite_code: str | None = None
     members: dict[str, dict] = Field(default_factory=dict)
     narrative_entries: list[str] = Field(default_factory=list)
     narrative: str = ""
+    last_action: dict | None = None
+    last_turn: dict | None = None
 
 
 class PutGameStateRequest(BaseModel):
@@ -146,7 +156,6 @@ class PutGameStateRequest(BaseModel):
 class CreateGameResponse(BaseModel):
     game_id: str
     gm_user_id: str
-    invite_code: str | None = None
     state: dict
 
 
@@ -198,6 +207,20 @@ def _normalize_game_id(game_id: str) -> str:
 
 def _generate_game_code(length: int = 6) -> str:
     return "".join(secrets.choice(ROOM_CODE_ALPHABET) for _ in range(length))
+
+
+def _stamp_action(
+    session: StoredGameState,
+    action_type: str,
+    actor_user_id: str | None = None,
+    summary: str | None = None,
+) -> None:
+    session.last_action = {
+        "type": action_type,
+        "actorUserId": actor_user_id or "",
+        "summary": summary or "",
+        "at": int(time.time() * 1000),
+    }
 
 
 def _get_session_stub(request: Request, game_id: str):
@@ -275,11 +298,12 @@ def _build_action(spec: ActionInput) -> AttackAction:
     )
 
 
-def _hydrate_combatant(item: CombatantInput) -> Creature:
+def _hydrate_combatant(item: CombatantInput, role_override: str | None = None) -> Creature:
     scores = {_parse_ability(k): v for k, v in item.ability_scores.items()}
     resistances = {_parse_damage_type(d) for d in item.resistances}
+    role = (role_override or item.role or "player").strip().lower()
 
-    if item.role.strip().lower() in ("monster", "npc"):
+    if role in ENEMY_ROLES:
         creature: Creature = Monster(
             entity_id=item.id,
             name=item.name,
@@ -309,6 +333,34 @@ def _hydrate_combatant(item: CombatantInput) -> Creature:
     return creature
 
 
+def _claimed_pc_owners(session: StoredGameState) -> dict[str, str]:
+    return {
+        pc.id: (pc.claimedBy or "")
+        for pc in session.claimed_pcs
+        if pc.id
+    }
+
+
+def _active_npc_ids(session: StoredGameState) -> set[str]:
+    return {npc.id for npc in session.active_npcs if npc.id}
+
+
+def _effective_combatant_role(
+    session: StoredGameState, item: CombatantInput
+) -> str:
+    # An explicit PC claim is authoritative when older state has a stale enemy
+    # role; active_npcs is the corresponding source of truth for NPCs.
+    if item.id in _claimed_pc_owners(session):
+        return "player"
+    if item.id in _active_npc_ids(session):
+        return item.role if (item.role or "").strip().lower() in ENEMY_ROLES else "monster"
+    return (item.role or "player").strip().lower()
+
+
+def _is_enemy_combatant(session: StoredGameState, item: CombatantInput) -> bool:
+    return _effective_combatant_role(session, item) in ENEMY_ROLES
+
+
 def _is_gm(session: StoredGameState, actor_user_id: str) -> bool:
     member = session.members.get(actor_user_id)
     if isinstance(member, dict) and member.get("role") == "gm":
@@ -321,15 +373,14 @@ def _can_control_combatant(
     actor_user_id: str,
     item: CombatantInput,
 ) -> bool:
-    role = (item.role or "player").strip().lower()
-    if role in ("monster", "npc"):
+    if _is_enemy_combatant(session, item):
         return _is_gm(session, actor_user_id)
 
     member = session.members.get(actor_user_id)
     if not isinstance(member, dict):
         return False
 
-    owner_id = item.owner_user_id
+    owner_id = _claimed_pc_owners(session).get(item.id) or item.owner_user_id
     controllers = set(item.controllers or [])
     if owner_id:
         controllers.add(owner_id)
@@ -367,22 +418,19 @@ async def create_game(request: Request, initial: StoredGameState | None = None):
 
     starting = initial or StoredGameState()
     starting.game_id = game_id
-    starting.invite_code = None
     entries = [e.strip() for e in (starting.narrative_entries or []) if e and e.strip()]
     if not entries and starting.narrative and starting.narrative.strip():
         entries = [part.strip() for part in starting.narrative.split("\n\n") if part.strip()]
     starting.narrative_entries = entries
     starting.narrative = "\n\n".join(entries)
+    _stamp_action(starting, "create", gm_user_id, game_id)
     starting_json = json.dumps(starting.model_dump(mode="json"))
 
-    saved = await stub.init_session(starting_json, gm_user_id, "", game_id)
-    if isinstance(saved, dict):
-        saved.pop("invite_code", None)
+    saved = await stub.init_session(starting_json, gm_user_id, game_id)
 
     return CreateGameResponse(
         game_id=game_id,
         gm_user_id=gm_user_id,
-        invite_code=None,
         state=saved if isinstance(saved, dict) else {},
     )
 
@@ -396,7 +444,6 @@ async def get_game(request: Request, game_id: str, user_id: str | None = None):
         raise HTTPException(status_code=404, detail="Game session not found")
 
     public_state = dict(state)
-    public_state.pop("invite_code", None)
     entries = list(public_state.get("narrative_entries") or [])
     narrative_text = public_state.get("narrative") or "\n\n".join(entries)
     public_state["narrative_entries"] = entries
@@ -414,7 +461,6 @@ async def join_game(request: Request, game_id: str, req: JoinGameRequest):
     normalized_id = _normalize_game_id(game_id)
     stub = _get_session_stub(request, normalized_id)
     result = await stub.join_session(
-        "",
         req.display_name,
         req.combatant_id,
         req.user_id,
@@ -427,9 +473,6 @@ async def join_game(request: Request, game_id: str, req: JoinGameRequest):
             status_code=status_code, detail=result.get("error") or "Join failed"
         )
     payload = dict(result.get("payload") or {})
-    if isinstance(payload.get("state"), dict):
-        payload["state"] = dict(payload["state"])
-        payload["state"].pop("invite_code", None)
     return payload
 
 
@@ -453,11 +496,19 @@ async def sync_game_roster(request: Request, game_id: str, req: RosterSyncReques
 
     for item in source_combatants:
         role = (item.role or "player").strip().lower()
-        if role in ("monster", "npc"):
-            if item.id in active_npc_ids:
-                item.owner_user_id = item.owner_user_id or session.gm_user_id or "gm"
-            else:
-                item.owner_user_id = None
+        if item.id in claimed_by_id:
+            item.role = "player"
+            owner = claimed_by_id[item.id]
+            item.owner_user_id = owner
+            item.controllers = [owner] if owner else []
+        elif item.id in active_npc_ids:
+            if role not in ENEMY_ROLES:
+                item.role = "monster"
+            item.owner_user_id = item.owner_user_id or session.gm_user_id or "gm"
+            item.controllers = []
+        elif role in ENEMY_ROLES:
+            item.owner_user_id = None
+            item.controllers = []
         else:
             owner = claimed_by_id.get(item.id)
             item.owner_user_id = owner
@@ -485,11 +536,15 @@ async def sync_game_roster(request: Request, game_id: str, req: RosterSyncReques
     session.claimed_pcs = req.claimed_pcs
     session.active_npcs = req.active_npcs
     session.game_id = normalized_id
-    session.invite_code = None
+    _stamp_action(
+        session,
+        "roster",
+        actor_id,
+        f"{len(req.claimed_pcs)} PC(s) / {len(req.active_npcs)} NPC(s)",
+    )
 
     saved = await stub.save_state(json.dumps(session.model_dump(mode="json")), None, True)
     public_state = dict(saved) if isinstance(saved, dict) else session.model_dump(mode="json")
-    public_state.pop("invite_code", None)
     return {
         "game_id": normalized_id,
         "user_id": actor_id,
@@ -507,7 +562,6 @@ async def put_game_state(request: Request, game_id: str, req: PutGameStateReques
 
     session = req.state
     session.game_id = normalized_id
-    session.invite_code = None
 
     existing_members = raw_state.get("members") if isinstance(raw_state, dict) else {}
     merged_members: dict[str, dict] = (
@@ -524,12 +578,12 @@ async def put_game_state(request: Request, game_id: str, req: PutGameStateReques
                 c.id for c in session.combatants if c.owner_user_id == uid
             ]
     session.members = merged_members
+    _stamp_action(session, "state", (req.user_id or "").strip())
 
     saved = await stub.save_state(
         json.dumps(session.model_dump(mode="json")), None, req.broadcast
     )
     public_state = dict(saved) if isinstance(saved, dict) else session.model_dump(mode="json")
-    public_state.pop("invite_code", None)
 
     return {
         "game_id": normalized_id,
@@ -589,11 +643,10 @@ async def unclaim_character(request: Request, game_id: str, req: UnclaimGameRequ
         npc for npc in session.active_npcs if npc.id not in released_set
     ]
     session.game_id = normalized_id
-    session.invite_code = None
+    _stamp_action(session, "unclaim", user_id, ", ".join(released_ids))
 
     saved = await stub.save_state(json.dumps(session.model_dump(mode="json")), None, True)
     public_state = dict(saved) if isinstance(saved, dict) else session.model_dump(mode="json")
-    public_state.pop("invite_code", None)
 
     owned_combatant_ids = [
         c.id for c in session.combatants if c.owner_user_id == user_id
@@ -623,9 +676,6 @@ async def append_game_narrative(
             detail=result.get("error") or "Failed to append narrative",
         )
     payload = dict(result.get("payload") or {})
-    if isinstance(payload.get("state"), dict):
-        payload["state"] = dict(payload["state"])
-        payload["state"].pop("invite_code", None)
     return payload
 
 
@@ -648,16 +698,24 @@ async def resolve_turn(
         c.id: c for c in (move.combatants or [])
     }
 
+    claimed_pc_ids = set(_claimed_pc_owners(session))
+    active_npc_ids = _active_npc_ids(session)
+    selected_ids = claimed_pc_ids | active_npc_ids
+    selected_items = [
+        item for item in session.combatants if item.id in selected_ids
+    ]
+
     item_by_id: dict[str, CombatantInput] = {}
     combatants: list[Creature] = []
     action_map: dict[str, list[AttackAction]] = {}
 
-    for item in session.combatants:
+    for item in selected_items:
         client_item = client_items_by_id.get(item.id)
         if not item.actions and client_item and client_item.actions:
             item.actions = client_item.actions
 
-        creature = _hydrate_combatant(item)
+        effective_role = _effective_combatant_role(session, item)
+        creature = _hydrate_combatant(item, effective_role)
         combatants.append(creature)
         item_by_id[creature.id] = item
         action_map[creature.id] = [_build_action(act) for act in item.actions]
@@ -684,13 +742,22 @@ async def resolve_turn(
                 ordered.append(c)
                 seen.add(c.id)
         encounter.turn_order = ordered
+        if encounter.turn_order:
+            encounter.turn_index %= len(encounter.turn_order)
 
     if encounter.turn_order:
+        active_creature = None
         active_idx = encounter.turn_index % len(encounter.turn_order)
-        active_creature = encounter.turn_order[active_idx]
-        active_item = item_by_id.get(active_creature.id)
+        for _ in range(len(encounter.turn_order)):
+            candidate = encounter.turn_order[active_idx]
+            if candidate.is_alive:
+                active_creature = candidate
+                break
+            active_idx = (active_idx + 1) % len(encounter.turn_order)
+
+        active_item = item_by_id.get(active_creature.id) if active_creature else None
         if active_item:
-            if (active_item.role or "player").strip().lower() in ("monster", "npc"):
+            if _is_enemy_combatant(session, active_item):
                 if not _is_gm(session, move.actor_user_id):
                     raise HTTPException(
                         status_code=403,
@@ -724,7 +791,14 @@ async def resolve_turn(
     session.turn_order_ids = [c.id for c in encounter.turn_order]
     session.status = outcome.status
     session.game_id = normalized_id
-    session.invite_code = None
+    _stamp_action(session, "resolve-turn", move.actor_user_id, outcome.status)
+    session.last_turn = {
+        "roundNumber": outcome.round_number,
+        "turnIndex": encounter.turn_index,
+        "status": outcome.status,
+        "events": list(outcome.events or []),
+        "at": int(time.time() * 1000),
+    }
 
     await stub.save_state(json.dumps(session.model_dump(mode="json")), None, True)
 
@@ -732,7 +806,11 @@ async def resolve_turn(
         CombatantStateOutput(
             id=c.id,
             name=c.name,
-            role=item_by_id[c.id].role if c.id in item_by_id else "player",
+            role=(
+                _effective_combatant_role(session, item_by_id[c.id])
+                if c.id in item_by_id
+                else "player"
+            ),
             owner_user_id=item_by_id[c.id].owner_user_id if c.id in item_by_id else None,
             controllers=list(item_by_id[c.id].controllers) if c.id in item_by_id else [],
             allow_takeover=bool(

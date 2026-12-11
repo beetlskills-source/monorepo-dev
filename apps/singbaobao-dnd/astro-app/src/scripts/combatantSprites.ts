@@ -40,7 +40,7 @@ const CHARACTER_LORE_BY_NAME: Record<string, string> = {
 
 function isMonsterOrNpcRole(role?: string): boolean {
   const normalized = (role ?? "player").trim().toLowerCase();
-  return normalized === "monster" || normalized === "npc";
+  return normalized === "monster" || normalized === "npc" || normalized === "enemy";
 }
 
 export function getCombatantSpriteUrl(name?: string, role?: string): string {

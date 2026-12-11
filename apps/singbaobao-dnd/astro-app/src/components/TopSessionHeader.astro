@@ -39,7 +39,6 @@ const { scenarios } = Astro.props;
 
     <div id="player-controls-row" class="meta-row is-hidden">
       <label class="field top-session-field">
-        Game ID
         <input
           id="top-game-id-input"
           class="field-game-id-input"
@@ -59,6 +58,96 @@ const { scenarios } = Astro.props;
 
     <p id="top-session-message" class="top-session-message" aria-live="polite"></p>
   </div>
+
+  <!-- Character management lives as a lower sub-section of the top card so the
+       roster + picker stay grouped with the session controls. The redundant
+       section heading was removed; the tab list is the only header. -->
+  <section
+    id="claim-characters-section"
+    class="claim-characters-section is-hidden"
+    aria-label="Characters"
+    data-role="none"
+  >
+    <div class="claim-panel-header">
+      <div class="claim-tabs" role="tablist" aria-label="Character categories">
+        <button
+          id="tab-pc"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-pc"
+          class="claim-tab is-active"
+          data-tab="pc"
+          tabindex="0"
+        >
+          Player
+        </button>
+        <button
+          id="tab-npc"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-npc"
+          class="claim-tab"
+          data-tab="npc"
+          tabindex="-1"
+        >
+          Non-Player
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="panel-pc"
+      role="tabpanel"
+      aria-labelledby="tab-pc"
+      class="claim-tabpanel"
+      data-tabpanel="pc"
+      tabindex="0"
+    >
+      <div
+        id="pc-claimed-list"
+        class="claimed-characters-list"
+        aria-label="Claimed player characters"
+      ></div>
+      <div id="pc-picker-controls" class="claim-picker-controls">
+        <label for="pc-select" class="claim-picker-label">Select a Player Character</label>
+        <div class="claim-picker-row">
+          <select id="pc-select" class="claim-select">
+            <option value="">-- Choose a Player Character --</option>
+          </select>
+          <button id="pc-add-btn" type="button">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="panel-npc"
+      role="tabpanel"
+      aria-labelledby="tab-npc"
+      class="claim-tabpanel is-hidden"
+      data-tabpanel="npc"
+      tabindex="0"
+    >
+      <p id="npc-gm-note" class="npc-gm-note">
+        Non-player characters can only be controlled by Game Master
+      </p>
+      <div
+        id="npc-claimed-list"
+        class="claimed-characters-list"
+        aria-label="Active non-player characters"
+      ></div>
+      <div id="npc-picker-controls" class="claim-picker-controls">
+        <label for="npc-select" class="claim-picker-label">Select a Non-Player Character</label>
+        <div class="claim-picker-row">
+          <select id="npc-select" class="claim-select">
+            <option value="">-- Choose a Non-Player Character --</option>
+          </select>
+          <button id="npc-add-btn" type="button">Add</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </header>
 
 <script>
@@ -113,12 +202,15 @@ const { scenarios } = Astro.props;
 
     if (taglineEncounter) {
       if (hasSession) {
-        const scenarioTitle = sessionController.getSelectedScenario().title;
+        // Prefer the Host's synced encounter metadata so joining Players see the
+        // real adventure title instead of their local scenario default.
+        const title =
+          snap?.encounterName || sessionController.inferEncounterTitle(specsList);
         const selectedCount = specsList.filter((c) =>
           sessionController.isCombatantSelected(c)
         ).length;
         const rosterNote = selectedCount > 0 ? ` (${selectedCount} active)` : "";
-        taglineEncounter.textContent = `Encounter: ${scenarioTitle}${rosterNote}`;
+        taglineEncounter.textContent = `Encounter: ${title}${rosterNote}`;
         taglineEncounter.classList.remove("is-hidden");
       } else {
         taglineEncounter.textContent = "";
@@ -131,6 +223,7 @@ const { scenarios } = Astro.props;
     if (gmRadio.checked) {
       sessionController.setMode("gm", { focusInput: false, clearMessage: true });
       syncTopHeaderUI();
+      requestPanelsExpanded();
     }
   });
 
@@ -138,8 +231,17 @@ const { scenarios } = Astro.props;
     if (playerRadio.checked) {
       sessionController.setMode("player", { focusInput: true, clearMessage: true });
       syncTopHeaderUI();
+      requestPanelsExpanded();
     }
   });
+
+  // Selecting a role must immediately reveal the mode's controls (the
+  // adventure selector for the Game Master, or the Game ID input for a
+  // Player) even when the panels are currently collapsed. index.astro owns the
+  // collapse state, so we ask it to expand via a decoupled window event.
+  function requestPanelsExpanded() {
+    window.dispatchEvent(new CustomEvent("rpg:expand-panels"));
+  }
 
   window.addEventListener("rpg:roster-updated", syncTopHeaderUI);
   window.addEventListener("rpg:session-state", syncTopHeaderUI);

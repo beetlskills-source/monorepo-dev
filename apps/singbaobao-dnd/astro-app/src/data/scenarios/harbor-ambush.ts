@@ -2,7 +2,7 @@ import type { EncounterScenario } from "./index";
 
 export const scenario: EncounterScenario = {
   id: "harbor-ambush",
-  title: "Harbor Ambush (Lvl 2)",
+  title: "Harbor Ambush",
   description: "Two travelers defend a rain-slicked dock against a quick-footed raider and a sea-logged brute.",
   maxRounds: 10,
   combatants: [

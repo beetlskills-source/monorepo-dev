@@ -24,7 +24,7 @@ export type CombatantAction = ActionSpec;
 export interface CombatantSpec {
   id: string;
   name: string;
-  role?: "player" | "monster" | "npc";
+  role?: "player" | "monster" | "npc" | "enemy";
   owner_user_id?: string | null;
   controllers?: string[];
   allow_takeover?: boolean;
@@ -34,6 +34,7 @@ export interface CombatantSpec {
   max_hp: number;
   current_hp?: number | null;
   base_ac: number;
+  speed?: number | null;
   ability_scores?: Record<string, number>;
   proficient_abilities?: string[];
   resistances?: string[];
@@ -54,6 +55,23 @@ export interface SessionMemberRecord {
   combatant_ids?: string[];
 }
 
+export interface SessionActionMeta {
+  type: string;
+  actorUserId?: string;
+  summary?: string;
+  at?: number;
+}
+
+export interface SessionTurnMeta {
+  roundNumber?: number;
+  turnIndex?: number;
+  status?: string;
+  actorName?: string;
+  targetName?: string;
+  events?: string[];
+  at?: number;
+}
+
 export interface StoredGameState {
   game_id?: string | null;
   round_number: number;
@@ -65,10 +83,15 @@ export interface StoredGameState {
   combatants: CombatantSpec[];
   claimed_pcs?: RosterCharacterSelection[];
   active_npcs?: RosterCharacterSelection[];
+  encounter_id?: string | null;
+  encounter_name?: string | null;
+  encounter_level?: number | null;
   gm_user_id?: string | null;
   members?: Record<string, SessionMemberRecord>;
   narrative_entries?: string[];
   narrative?: string;
+  last_action?: SessionActionMeta | null;
+  last_turn?: SessionTurnMeta | null;
 }
 
 export interface CreateGameResponse {
@@ -220,7 +243,7 @@ function toWsOrigin(rawUrl: string): string | undefined {
   return undefined;
 }
 
-function buildWebSocketUrl(requestUrl: URL, gameId: string): string | undefined {
+function buildWebSocketUrl(gameId: string): string | undefined {
   const normalizedId = normalizeGameId(gameId);
   if (!normalizedId) return undefined;
 
@@ -237,8 +260,9 @@ function buildWebSocketUrl(requestUrl: URL, gameId: string): string | undefined 
     }
   }
 
-  const wsProto = requestUrl.protocol === "https:" ? "wss:" : "ws:";
-  return `${wsProto}//${requestUrl.host}/ws?game_id=${encodeURIComponent(normalizedId)}`;
+  // No configured WebSocket origin and no service-binding fallback: the Astro
+  // app exposes no /ws route, so omit ws_url rather than emit a dead URL.
+  return undefined;
 }
 
 async function callRulesEngine(path: string, init: RequestInit): Promise<Response> {
@@ -391,7 +415,7 @@ async function handleJoin(
   gameId: string,
   headers: Record<string, string>
 ): Promise<Response> {
-  const wsUrl = buildWebSocketUrl(requestUrl, gameId);
+  const wsUrl = buildWebSocketUrl(gameId);
   const wsExtra = wsUrl ? { ws_url: wsUrl } : undefined;
   const requestedUserId = (payload.user_id ?? payload.actor_user_id ?? "").trim();
   const displayName = (payload.display_name ?? "Player").trim() || "Player";
@@ -457,7 +481,7 @@ async function handleRosterSync(
   const actorUserId = (payload.actor_user_id ?? payload.user_id ?? "").trim();
   const claimedPcs = Array.isArray(payload.claimed_pcs) ? payload.claimed_pcs : [];
   const activeNpcs = Array.isArray(payload.active_npcs) ? payload.active_npcs : [];
-  const wsUrl = buildWebSocketUrl(requestUrl, gameId);
+  const wsUrl = buildWebSocketUrl(gameId);
   const wsExtra = wsUrl ? { ws_url: wsUrl } : undefined;
 
   const directUpstream = await callRulesEngine(
@@ -600,7 +624,7 @@ async function handleUnclaim(
     return jsonResponse({ error: "combatant_id is required to unclaim" }, 400);
   }
 
-  const wsUrl = buildWebSocketUrl(requestUrl, gameId);
+  const wsUrl = buildWebSocketUrl(gameId);
   const wsExtra = wsUrl ? { ws_url: wsUrl } : undefined;
 
   const directUpstream = await callRulesEngine(
@@ -729,7 +753,7 @@ export const GET: APIRoute = async ({ url }) => {
       `/games/${encodeURIComponent(gameId)}${query}`,
       { method: "GET" }
     );
-    const wsUrl = buildWebSocketUrl(url, gameId);
+    const wsUrl = buildWebSocketUrl(gameId);
     return relayUpstream(upstream, wsUrl ? { ws_url: wsUrl } : undefined);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
@@ -762,7 +786,7 @@ export const POST: APIRoute = async ({ request }) => {
         const createdId = normalizeGameId(
           typeof parsed.game_id === "string" ? parsed.game_id : ""
         );
-        const wsUrl = createdId ? buildWebSocketUrl(requestUrl, createdId) : undefined;
+        const wsUrl = createdId ? buildWebSocketUrl(createdId) : undefined;
         return jsonResponse(
           wsUrl ? { ...parsed, ws_url: wsUrl } : parsed,
           upstream.status
@@ -780,7 +804,7 @@ export const POST: APIRoute = async ({ request }) => {
       return jsonResponse({ error: "game_id is required" }, 400);
     }
 
-    const wsUrl = buildWebSocketUrl(requestUrl, gameId);
+    const wsUrl = buildWebSocketUrl(gameId);
     const wsExtra = wsUrl ? { ws_url: wsUrl } : undefined;
 
     if (payload.action === "join") {
