@@ -204,6 +204,37 @@ importers:
         specifier: ^4.166.0
         version: 4.166.0(@cloudflare/workers-types@5.20261124.1)(vitest@2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2))
 
+  apps/coachos:
+    dependencies:
+      '@astrojs/cloudflare':
+        specifier: ^14.4.9
+        version: 14.4.9(astro@7.4.13(esbuild@0.28.2)(idb-keyval@6.3.0)(yaml@2.9.1))(esbuild@0.28.2)(workerd@1.20261119.1)(wrangler@4.166.0(@cloudflare/workers-types@5.20261124.1)(vitest@2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2)))(yaml@2.9.1)
+      '@repo/coachos-schemas':
+        specifier: workspace:*
+        version: link:../../packages/domains/coachos/schemas
+      astro:
+        specifier: ^7.4.13
+        version: 7.4.13(esbuild@0.28.2)(idb-keyval@6.3.0)(yaml@2.9.1)
+      zod:
+        specifier: 3.24.1
+        version: 3.24.1
+    devDependencies:
+      '@astrojs/check':
+        specifier: ^0.9.4
+        version: 0.9.12(prettier@3.10.1)(typescript@5.9.3)
+      '@cloudflare/workers-types':
+        specifier: ^5.20261124.1
+        version: 5.20261124.1
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2)
+      wrangler:
+        specifier: ^4.166.0
+        version: 4.166.0(@cloudflare/workers-types@5.20261124.1)(vitest@2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2))
+
   apps/tsundoku:
     dependencies:
       '@astrojs/cloudflare':
@@ -263,6 +294,19 @@ importers:
         version: 2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2)
 
   packages/domains/books/isbn:
+    dependencies:
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@18.19.130)(lightningcss@1.33.0)(supports-color@10.2.2)
+
+  packages/domains/coachos/schemas:
     dependencies:
       zod:
         specifier: ^3.24.1
